@@ -1,0 +1,24 @@
+# Catálogo de regras
+Cada módulo contém regras RN e critérios CA com prefixo estável. As regras gerais de autorização, auditoria, arquivamento, integridade e escopo se aplicam transversalmente.
+- RN-AUTH-01: Identidade e convites — modules/AUTH.md
+- RN-ACL-01: Equipes e permissões — modules/ACL.md
+- RN-PRJ-01: Projetos e módulos — modules/PRJ.md
+- RN-REQ-01: Requisitos e rastreabilidade — modules/REQ.md
+- RN-CASE-01: Cenários — modules/CASE.md
+- RN-LIB-01: Biblioteca e suítes — modules/LIB.md
+- RN-DATA-01: Massas de teste — modules/DATA.md
+- RN-PLAN-01: Planos e ciclos — modules/PLAN.md
+- RN-EXEC-01: Execuções — modules/EXEC.md
+- RN-TIME-01: Cronômetro — modules/TIME.md
+- RN-EVID-01: Evidências — modules/EVID.md
+- RN-BUG-01: Bugs — modules/BUG.md
+- RN-RET-01: Retestes — modules/RET.md
+- RN-EXP-01: Sessões exploratórias — modules/EXP.md
+- RN-IMP-01: Impedimentos — modules/IMP.md
+- RN-BOARD-01: Kanban — modules/BOARD.md
+- RN-WORK-01: Área de trabalho e notificações — modules/WORK.md
+- RN-IMPORT-01: Importação e exportação — modules/IMPORT.md
+- RN-MET-01: Dashboards e indicadores — modules/MET.md
+- RN-SLA-01: Metas, SLA e calendário — modules/SLA.md
+- RN-REP-01: Relatórios e homologação — modules/REP.md
+- RN-AUD-01: Auditoria e administração — modules/AUD.md

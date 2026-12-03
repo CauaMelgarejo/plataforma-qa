@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+}
+
+:root {
+  color-scheme: light dark;
+  --background: #f8faf9;
+  --foreground: #18221e;
+  --surface: #ffffff;
+  --line: #d4dfd8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #131916;
+    --foreground: #f0f5f1;
+    --surface: #1b2420;
+    --line: #3b4a41;
+  }
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, sans-serif;
+}

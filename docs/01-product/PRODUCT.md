@@ -1,0 +1,2 @@
+# Produto e PRD
+Objetivo: centralizar planejamento, execução, evidências, defeitos e indicadores de qualidade; identificar gargalos sem substituir ferramentas existentes. Usuários: administrador, líder QA, QA, Dev, líder Dev e visualizador. Desenvolvedores consultam testes, tratam bugs, comentam e anexam evidências; não criam nem executam cenários no papel Dev. Líderes acessam projetos autorizados. Sucesso: fluxo completo operacional, dados reais e rastreáveis, isolamento por projeto, relatórios reproduzíveis. Não usar volume de bugs ou testes como ranking competitivo.

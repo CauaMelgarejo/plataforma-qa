@@ -1,0 +1,87 @@
+name: Integração contínua
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validar a fundação
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_USER: qa_ci_admin
+          POSTGRES_PASSWORD: qa_ci_admin_local
+          POSTGRES_DB: qa_platform_test
+        ports:
+          - 127.0.0.1::5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U qa_ci_admin -d qa_platform_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js e pnpm
+        uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        with:
+          node-version-file: .node-version
+          install: false
+      - name: Instalar dependências pelo lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Configurar o PostgreSQL descartável do job
+        env:
+          QA_CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          QA_CI_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          docker exec -i "$QA_CI_POSTGRES_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U qa_ci_admin -d qa_platform_test <<'SQL'
+          CREATE ROLE qa_ci WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'qa_ci_local';
+          REVOKE CONNECT ON DATABASE qa_platform_test FROM PUBLIC;
+          GRANT CONNECT ON DATABASE qa_platform_test TO qa_ci;
+          GRANT USAGE, CREATE ON SCHEMA public TO qa_ci;
+          SQL
+          printf 'DATABASE_URL=postgresql://qa_ci:qa_ci_local@127.0.0.1:%s/qa_platform_test\n' "$QA_CI_POSTGRES_PORT" >> "$GITHUB_ENV"
+      - name: Validar formatação
+        run: pnpm format:check
+      - name: Executar lint
+        run: pnpm lint
+      - name: Validar o schema Prisma
+        run: pnpm db:validate
+      - name: Gerar o cliente Prisma
+        run: pnpm db:generate
+      - name: Verificar tipos
+        run: pnpm typecheck
+      - name: Verificar o contrato OpenAPI
+        run: pnpm contracts:check
+      - name: Executar testes unitários
+        run: pnpm test
+      # A fundação começa sem migrations. Quando houver SQL versionado,
+      # aplicar apenas no serviço PostgreSQL descartável do job.
+      - name: Validar migrations versionadas
+        if: ${{ hashFiles('apps/api/prisma/migrations/**/migration.sql') != '' }}
+        run: |
+          pnpm --filter @qa/api exec prisma migrate deploy
+          pnpm --filter @qa/api exec prisma migrate status
+      - name: Executar testes de integração HTTP
+        run: pnpm test:integration
+      - name: Executar testes de integração com PostgreSQL
+        run: pnpm test:postgres
+      - name: Compilar os aplicativos
+        run: pnpm build
+      - name: Instalar o Chromium da versão fixada de Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Executar testes E2E
+        run: pnpm test:e2e
+      - name: Validar dependências
+        run: pnpm audit

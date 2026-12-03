@@ -1,0 +1,14 @@
+docs/
+AGENTS.md
+README.md
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+**/next-env.d.ts
+apps/api/src/database/generated/
+packages/contracts/openapi.json
+packages/contracts/src/openapi.generated.ts
