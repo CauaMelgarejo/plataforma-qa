@@ -1,0 +1,314 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { createHash, createPublicKey, randomUUID, verify } from 'node:crypto';
+import type { Request } from 'express';
+import { z } from 'zod';
+import { essentialAdministrationCodes, type Authorization } from '../administration/authorization';
+import { databaseClock, writeIdentityAudit } from '../auth/identity-audit';
+import { IdentityDatabase } from '../database/identity-database';
+import { Prisma } from '../database/generated/client.js';
+import { currentRequestCorrelation } from '../security/request-correlation';
+import {
+  canDelegateProjectCapability,
+  hasProjectSpecialAuthority,
+  isProjectCapability,
+  lockProject,
+  projectHasManager,
+  ProjectAuthorizationService,
+  requireEffectiveProjectsForUser,
+} from './project-authorization.service';
+
+const uuid = z.uuid().transform((id) => id.toLowerCase());
+const common = {
+  version: z.literal(1),
+  audience: z.string().min(1).max(120),
+  issuerKeyId: z.string().min(1).max(64),
+  issuer: z.string().min(1).max(120),
+  issuedAt: z.iso.datetime(),
+  justification: z.string().trim().min(1).max(1024),
+};
+
+const authorityEvent = z.strictObject({
+  ...common,
+  purpose: z.literal('project-special-authority'),
+  eventId: uuid,
+  operation: z.enum(['GRANT', 'REVOKE']),
+  kind: z.enum(['DESIGNATE_MANAGER', 'DELEGATE_CAPABILITY', 'MANAGE_GLOBAL_RESTRICTIONS']),
+  beneficiaryId: uuid,
+  projectId: uuid.nullable(),
+  capability: z.string().max(96).nullable(),
+  grantId: uuid.nullable(),
+}).refine((event) => {
+  if ((event.operation === 'GRANT') !== (event.grantId === null)) return false;
+  if (event.kind === 'MANAGE_GLOBAL_RESTRICTIONS') {
+    return event.projectId === null && event.capability === null;
+  }
+  if (!event.projectId) return false;
+  if (event.kind === 'DESIGNATE_MANAGER') return event.capability === null;
+  return event.capability !== null && canDelegateProjectCapability(event.capability);
+});
+
+const recovery = z.strictObject({
+  ...common,
+  purpose: z.literal('archived-project-recovery'),
+  authorizationId: uuid,
+  projectId: uuid,
+  executorId: uuid,
+  recipientId: uuid,
+  expiresAt: z.iso.datetime(),
+});
+
+export type SignedArtifact = { payload: string; signature: string };
+
+function boundedBytes(value: string, maximum: number): Buffer {
+  if (!/^[A-Za-z0-9_-]+$/.test(value) || value.length > Math.ceil(maximum * 4 / 3))
+    throw new ForbiddenException();
+  const bytes = Buffer.from(value, 'base64url');
+  if (bytes.length > maximum || bytes.toString('base64url') !== value)
+    throw new ForbiddenException();
+  return bytes;
+}
+
+export function verifyProductArtifact<T extends z.ZodType<{
+  audience: string; issuer: string; issuerKeyId: string;
+}>>(artifact: SignedArtifact, schema: T): { claims: z.output<T>; digest: string } {
+  const {
+    QA_PROJECT_PRODUCT_PUBLIC_KEY: configuredKey,
+    QA_PROJECT_AUTH_AUDIENCE: audience,
+    QA_PROJECT_PRODUCT_ISSUER: issuer,
+    QA_PROJECT_PRODUCT_KEY_ID: issuerKeyId,
+  } = process.env;
+  if (!configuredKey || !audience || !issuer || !issuerKeyId) throw new ServiceUnavailableException();
+  let key;
+  try {
+    key = createPublicKey({
+      key: boundedBytes(configuredKey, 128),
+      format: 'der',
+      type: 'spki',
+    });
+    if (key.asymmetricKeyType !== 'ed25519') throw new ServiceUnavailableException();
+  } catch {
+    throw new ServiceUnavailableException();
+  }
+
+  const payload = boundedBytes(artifact.payload, 4096);
+  const signature = boundedBytes(artifact.signature, 64);
+  if (signature.length !== 64 || !verify(null, payload, key, signature)) throw new ForbiddenException();
+  const decoded = new TextDecoder('utf-8', { fatal: true });
+  let input: unknown;
+  try {
+    input = JSON.parse(decoded.decode(payload));
+  } catch {
+    throw new ForbiddenException();
+  }
+  const parsed = schema.safeParse(input);
+  if (!parsed.success || parsed.data.audience !== audience || parsed.data.issuer !== issuer
+    || parsed.data.issuerKeyId !== issuerKeyId) throw new ForbiddenException();
+  return { claims: parsed.data, digest: createHash('sha256').update(payload).digest('hex') };
+}
+
+function isEffectiveAdministrator(authorization: Authorization): boolean {
+  return authorization.roleCodes.includes('ADM')
+    && essentialAdministrationCodes.every((capability) => authorization.capabilities.includes(capability));
+}
+
+function conflictOnDuplicate(error: unknown): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002', 'P2034'].includes(error.code)) {
+    throw new ConflictException();
+  }
+  throw error;
+}
+
+@Injectable()
+export class ProjectAuthorityService {
+  constructor(
+    private readonly authz: ProjectAuthorizationService,
+    private readonly db: IdentityDatabase,
+  ) {}
+
+  recordAuthorityEvent(request: Request, artifact: SignedArtifact): Promise<void> {
+    return this.authz.withGlobal(request, true, async ({ tx, actorId }) => {
+      const { claims, digest } = verifyProductArtifact(artifact, authorityEvent);
+      const issuedAt = new Date(claims.issuedAt);
+      const recordedAt = await databaseClock(tx);
+      if (issuedAt > recordedAt) throw new ForbiddenException();
+      if (claims.projectId) await lockProject(tx, claims.projectId);
+
+      const scope = {
+        beneficiaryId: claims.beneficiaryId,
+        kind: claims.kind,
+        projectId: claims.projectId,
+        capability: claims.capability,
+      };
+      const latest = await tx.projectSpecialAuthority.findFirst({
+        where: scope, orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
+        include: { revocation: { select: { id: true } } },
+      });
+      if (latest && issuedAt <= latest.issuedAt) throw new ConflictException();
+      if (claims.operation === 'GRANT') {
+        if (latest?.operation === 'GRANT' && !latest.revocation) throw new ConflictException();
+        const beneficiary = await tx.user.findFirst({
+          where: { id: claims.beneficiaryId, disabledAt: null }, select: { id: true },
+        });
+        if (!beneficiary) throw new NotFoundException();
+        if (claims.projectId) {
+          const membership = await tx.projectMember.findFirst({
+            where: { projectId: claims.projectId, userId: claims.beneficiaryId, endedAt: null },
+            select: { id: true },
+          });
+          if (!membership) throw new ConflictException();
+        }
+      } else if (
+        !latest || latest.operation !== 'GRANT' || latest.revocation || latest.id !== claims.grantId
+      ) {
+        throw new ConflictException();
+      }
+
+      const correlationId = currentRequestCorrelation() ?? randomUUID();
+      await tx.projectSpecialAuthority.create({
+        data: {
+          ...scope,
+          id: claims.eventId,
+          operation: claims.operation,
+          issuer: claims.issuer,
+          issuerKeyId: claims.issuerKeyId,
+          justification: claims.justification,
+          issuedAt,
+          recordedAt,
+          grantId: claims.grantId,
+          correlationId,
+          payloadDigest: digest,
+        },
+      });
+      await writeIdentityAudit(tx, {
+        actorId,
+        action: claims.operation === 'GRANT' ? 'project.authority.granted' : 'project.authority.revoked',
+        resourceKind: 'project-special-authority',
+        resourceId: claims.eventId,
+        subjectUserId: claims.beneficiaryId,
+        correlationId,
+        metadata: {
+          kind: claims.kind,
+          issuer: claims.issuer,
+          issuerKeyId: claims.issuerKeyId,
+          projectId: claims.projectId,
+          capability: claims.capability,
+          grantId: claims.grantId,
+        },
+      });
+    }).catch(conflictOnDuplicate);
+  }
+
+  recoverManagement(request: Request, artifact: SignedArtifact): Promise<void> {
+    let executorId: string | undefined;
+    let verifiedId: string | undefined;
+    return this.authz.withGlobal(request, true, async ({ tx, actorId, authorization }) => {
+      executorId = actorId;
+      if (!isEffectiveAdministrator(authorization)) throw new ForbiddenException();
+      const { claims, digest } = verifyProductArtifact(artifact, recovery);
+      if (claims.executorId !== actorId) throw new ForbiddenException();
+      verifiedId = claims.authorizationId;
+      await lockProject(tx, claims.projectId);
+      const consumedAt = await databaseClock(tx);
+      const issuedAt = new Date(claims.issuedAt);
+      const expiresAt = new Date(claims.expiresAt);
+      if (issuedAt > consumedAt || expiresAt <= consumedAt) throw new ForbiddenException();
+      const project = await tx.project.findUnique({ where: { id: claims.projectId } });
+      if (!project || !project.archivedAt || await projectHasManager(tx, project.id))
+        throw new ConflictException();
+      const recipient = await tx.user.findFirst({
+        where: { id: claims.recipientId, disabledAt: null }, select: { id: true },
+      });
+      if (!recipient) throw new ConflictException();
+
+      const member = await tx.projectMember.findFirst({
+        where: { projectId: project.id, userId: recipient.id, endedAt: null },
+      });
+      if (member) {
+        await tx.projectMember.update({ where: { id: member.id }, data: { isManager: true } });
+      } else {
+        await tx.projectMember.create({
+          data: { projectId: project.id, userId: recipient.id, isManager: true, startedAt: consumedAt, startedById: actorId },
+        });
+      }
+      if (!await projectHasManager(tx, project.id)) throw new ConflictException();
+      const correlationId = currentRequestCorrelation() ?? randomUUID();
+      await tx.projectRecoveryAuthorization.create({
+        data: {
+          authorizationId: claims.authorizationId,
+          projectId: project.id,
+          executorId: actorId,
+          recipientId: recipient.id,
+          issuerKeyId: claims.issuerKeyId,
+          justification: claims.justification,
+          payloadDigest: digest,
+          issuedAt,
+          expiresAt,
+          consumedAt,
+          correlationId,
+        },
+      });
+      await tx.project.update({ where: { id: project.id }, data: { revision: { increment: 1 } } });
+      await writeIdentityAudit(tx, {
+        actorId,
+        subjectUserId: recipient.id,
+        action: 'project.management.recovered',
+        resourceKind: 'project',
+        resourceId: project.id,
+        correlationId,
+        metadata: { authorizationId: claims.authorizationId, issuerKeyId: claims.issuerKeyId },
+      });
+    }).catch(async (error: unknown) => {
+      if (executorId) {
+        await writeIdentityAudit(this.db, {
+          actorId: executorId,
+          action: 'project.management.recovery_rejected',
+          resourceKind: 'project-recovery',
+          resourceId: verifiedId,
+          outcome: 'REJECTED',
+        }).catch(() => undefined);
+      }
+      return conflictOnDuplicate(error);
+    });
+  }
+
+  setGlobalRestriction(
+    request: Request,
+    userId: string,
+    capability: string,
+    input: { effect: 'DENY' | 'NONE'; expectedEffect: 'DENY' | 'NONE'; reason: string },
+  ): Promise<void> {
+    return this.authz.withGlobal(request, true, async ({ tx, actorId, authorization }) => {
+      if (!isEffectiveAdministrator(authorization) || actorId === userId
+        || !await hasProjectSpecialAuthority(tx, actorId, 'MANAGE_GLOBAL_RESTRICTIONS', null))
+        throw new ForbiddenException();
+      if (!isProjectCapability(capability)) throw new UnprocessableEntityException();
+      if (!await tx.user.findUnique({ where: { id: userId }, select: { id: true } }))
+        throw new NotFoundException();
+      const where = { userId_capability: { userId, capability } };
+      const previous = await tx.projectGlobalRestriction.findUnique({ where });
+      if ((previous ? 'DENY' : 'NONE') !== input.expectedEffect) throw new ConflictException();
+      if (input.expectedEffect === input.effect) return;
+      if (input.effect === 'DENY') {
+        await tx.projectGlobalRestriction.create({ data: { userId, capability, setById: actorId } });
+      } else {
+        await tx.projectGlobalRestriction.delete({ where });
+      }
+      await requireEffectiveProjectsForUser(tx, userId);
+      await writeIdentityAudit(tx, {
+        actorId,
+        subjectUserId: userId,
+        action: 'project.global-restriction.changed',
+        resourceKind: 'user',
+        resourceId: userId,
+        metadata: { capability, before: input.expectedEffect, after: input.effect, reason: input.reason },
+      });
+    }).catch(conflictOnDuplicate);
+  }
+}

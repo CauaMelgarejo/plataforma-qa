@@ -1,0 +1,133 @@
+.qa-identity .ds-topbar,
+.qa-auth-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-line);
+  padding: var(--ds-space-4) max(1rem, calc((100% - 76rem) / 2));
+  background: var(--ds-surface);
+}
+
+.qa-identity .ds-row,
+.qa-actions,
+.qa-theme-choice,
+.qa-inline-field,
+.qa-auth-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+}
+
+.qa-auth-nav {
+  justify-content: flex-start;
+}
+
+.qa-theme-choice .ds-select {
+  inline-size: auto;
+}
+
+.qa-product {
+  color: var(--ds-accent);
+  font-size: 1rem;
+}
+
+.qa-identity .ds-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.qa-identity .ds-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.qa-auth-main,
+.qa-public-main {
+  display: grid;
+  gap: var(--ds-space-4);
+  margin-inline: auto;
+  padding: var(--ds-space-8) var(--ds-space-4);
+}
+
+.qa-auth-main {
+  max-width: 78rem;
+}
+.qa-public-main {
+  max-width: 30rem;
+}
+
+.qa-identity h1 {
+  font-size: clamp(1.375rem, 4vw, 2rem);
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.qa-identity :is(.ds-link, .ds-card-heading) {
+  overflow-wrap: anywhere;
+}
+
+.qa-auth-card,
+.qa-form,
+.qa-stack {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-4);
+}
+
+.qa-form > .ds-btn {
+  justify-self: start;
+}
+
+.qa-search {
+  max-width: 22rem;
+}
+
+.qa-grid {
+  display: grid;
+  gap: var(--ds-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.qa-table-actions {
+  min-width: 10rem;
+}
+
+.qa-skip {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 10;
+  transform: translateY(-200%);
+  padding: var(--ds-space-3);
+  color: var(--ds-foreground);
+  background: var(--ds-surface);
+}
+
+.qa-skip:focus {
+  transform: none;
+}
+
+.qa-pagination {
+  justify-content: flex-end;
+}
+
+.qa-checklist {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-2);
+}
+
+.qa-checklist legend {
+  font-weight: 650;
+  margin-bottom: var(--ds-space-2);
+}
+
+.qa-record-id {
+  overflow-wrap: anywhere;
+  color: var(--ds-muted);
+}

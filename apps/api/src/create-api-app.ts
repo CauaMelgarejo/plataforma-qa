@@ -10,6 +10,11 @@ import { AppModule } from './app.module';
 import type { ApiConfig } from './environment';
 import { createOpenApiDocument } from './openapi';
 import { ZodValidationPipe } from './zod-validation.pipe';
+import { IdentityBoundary } from './security/identity-boundary';
+import {
+  currentRequestCorrelation,
+  runWithRequestCorrelation,
+} from './security/request-correlation';
 
 export async function createApiApp(
   config: ApiConfig,
@@ -18,6 +23,7 @@ export async function createApiApp(
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false,
     logger,
+    rawBody: true,
   });
 
   app.disable('x-powered-by');
@@ -25,6 +31,7 @@ export async function createApiApp(
   app.enableVersioning({ type: VersioningType.URI });
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(new ZodValidationPipe());
+  app.useGlobalGuards(new IdentityBoundary());
 
   app.use(
     helmet({
@@ -41,28 +48,38 @@ export async function createApiApp(
 
   app.use((request: Request, response: Response, next: NextFunction) => {
     const start = performance.now();
+    const identityRoute =
+      /^\/api\/v1\/(?:auth|users|teams|roles|permissions)(?:\/|$)/i.test(
+        request.path,
+      );
+    const capture = () => {
+      const correlationId = currentRequestCorrelation();
 
-    response.once('finish', () => {
-      const route: unknown = request.route;
-      const path =
-        route && typeof route === 'object' && 'path' in route
-          ? route.path
-          : undefined;
-      const entry = {
-        method: request.method,
-        route: typeof path === 'string' ? path : 'unmatched',
-        status: response.statusCode,
-        durationMs: Math.round(performance.now() - start),
-      };
+      response.once('finish', () => {
+        const route: unknown = request.route;
+        const path =
+          route && typeof route === 'object' && 'path' in route
+            ? route.path
+            : undefined;
+        const entry = {
+          method: request.method,
+          route: typeof path === 'string' ? path : 'unmatched',
+          status: response.statusCode,
+          durationMs: Math.round(performance.now() - start),
+          ...(correlationId ? { correlationId } : {}),
+        };
 
-      if (response.statusCode >= 500) {
-        logger.error(entry);
-      } else {
-        logger.log(entry);
-      }
-    });
+        if (response.statusCode >= 500) {
+          logger.error(entry);
+        } else {
+          logger.log(entry);
+        }
+      });
 
-    next();
+      next();
+    };
+    if (identityRoute) runWithRequestCorrelation(capture);
+    else capture();
   });
 
   if (config.corsOrigins.length > 0) {

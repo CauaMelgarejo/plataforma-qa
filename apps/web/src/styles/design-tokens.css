@@ -1,0 +1,104 @@
+.ds-root {
+  color-scheme: light;
+  --ds-background: #f8faf9;
+  --ds-foreground: #18221e;
+  --ds-surface: #ffffff;
+  --ds-muted: #485851;
+  --ds-border: #62776c;
+  --ds-accent: #145c46;
+  --ds-on-accent: #ffffff;
+  --ds-focus: #176b50;
+  --ds-ok: #146246;
+  --ds-ok-bg: #e5f6ec;
+  --ds-warn: #704800;
+  --ds-warn-bg: #fff2d1;
+  --ds-error: #9a263a;
+  --ds-error-bg: #fdecf0;
+  --ds-info: #254e95;
+  --ds-info-bg: #eaf1ff;
+  --ds-line: color-mix(in srgb, var(--ds-border) 28%, var(--ds-surface));
+  --ds-tint: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-surface));
+  --ds-shade: color-mix(in srgb, var(--ds-foreground) 5%, var(--ds-surface));
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+  --ds-space-12: 48px;
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 12px;
+  --ds-shadow-low: 0 1px 2px #00000012;
+  --ds-shadow-high: 0 18px 55px #0004;
+  --ds-motion: 150ms;
+  background: var(--ds-background);
+  color: var(--ds-foreground);
+  font:
+    14px/20px system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  min-height: 100vh;
+}
+
+.ds-root[data-ds-theme='dark'] {
+  color-scheme: dark;
+  --ds-background: #131916;
+  --ds-foreground: #f0f5f1;
+  --ds-surface: #1b2420;
+  --ds-muted: #bccbc2;
+  --ds-border: #778e81;
+  --ds-accent: #8be0b7;
+  --ds-on-accent: #10271d;
+  --ds-focus: #8be0b7;
+  --ds-ok: #9ee3bb;
+  --ds-ok-bg: #172f24;
+  --ds-warn: #f8d38a;
+  --ds-warn-bg: #332718;
+  --ds-error: #ffc0ca;
+  --ds-error-bg: #3a2028;
+  --ds-info: #b9ceff;
+  --ds-info-bg: #1e2b49;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ds-root[data-ds-theme='system'] {
+    color-scheme: dark;
+    --ds-background: #131916;
+    --ds-foreground: #f0f5f1;
+    --ds-surface: #1b2420;
+    --ds-muted: #bccbc2;
+    --ds-border: #778e81;
+    --ds-accent: #8be0b7;
+    --ds-on-accent: #10271d;
+    --ds-focus: #8be0b7;
+    --ds-ok: #9ee3bb;
+    --ds-ok-bg: #172f24;
+    --ds-warn: #f8d38a;
+    --ds-warn-bg: #332718;
+    --ds-error: #ffc0ca;
+    --ds-error-bg: #3a2028;
+    --ds-info: #b9ceff;
+    --ds-info-bg: #1e2b49;
+  }
+}
+
+.ds-root :focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-root,
+  .ds-root *,
+  .ds-root *::before,
+  .ds-root *::after {
+    --ds-motion: 0ms;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

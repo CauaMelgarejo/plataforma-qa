@@ -1,0 +1,41 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
+import {
+  CaseController,
+  RequirementCasesController,
+} from '../cases/case.controller.js';
+import { CaseService } from '../cases/case.service.js';
+import {
+  AcceptanceCriteriaController,
+  BusinessRulesController,
+  RequirementsController,
+} from '../requirements/requirements.controller.js';
+import { RequirementItemsService } from '../requirements/requirement-items.service.js';
+import { RequirementsService } from '../requirements/requirements.service.js';
+import { ProjectAclController } from './project-acl.controller.js';
+import { ProjectAclService } from './project-acl.service.js';
+import { ProjectAuthorizationService } from './project-authorization.service.js';
+import { ProjectDomainService } from './project-domain.service.js';
+import { ProjectController } from './project.controller.js';
+
+@Module({
+  imports: [AuthModule],
+  controllers: [
+    ProjectController,
+    ProjectAclController,
+    RequirementsController,
+    BusinessRulesController,
+    AcceptanceCriteriaController,
+    CaseController,
+    RequirementCasesController,
+  ],
+  providers: [
+    ProjectAuthorizationService,
+    ProjectDomainService,
+    ProjectAclService,
+    RequirementsService,
+    RequirementItemsService,
+    CaseService,
+  ],
+})
+export class ProjectsModule {}

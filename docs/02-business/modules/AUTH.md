@@ -11,4 +11,8 @@ Convite válido permite cadastro; convite usado ou expirado não permite; usuár
 ## Testes
 Validar fluxo positivo, dados inválidos, acesso negado, persistência e regressão; testar concorrência e histórico quando aplicável.
 ## Pendências e propostas
-Validade de tokens, política de senha e sessão: proposta técnica a validar.
+Validade dos tokens, regras de senha e prazos de sessão foram decididos na Etapa 03. Parâmetros de implementação e controles de segurança continuam em revisão técnica.
+
+## Consolidação da Etapa 03 — 04/12/2026
+
+As decisões do responsável fixam a política de senha, sessões, convites e recuperação desta etapa. CA-AUTH-01 permanece como critério oficial e é complementado por CA-SEC-01 a CA-SEC-24. As propostas físicas e de API seguem em revisão. [Decisões](../../development-control/AUTH_SECURITY_APPROVED_DECISIONS.md) · [Critérios](../../development-control/AUTH_SECURITY_ACCEPTANCE_CRITERIA.md)

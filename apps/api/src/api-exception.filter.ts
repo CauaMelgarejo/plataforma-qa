@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { IdentityRateExceeded } from './auth/auth-settings';
 
 export class ApiErrorResponse {
   @ApiProperty({ type: String, example: 'NOT_FOUND' })
@@ -129,6 +130,12 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
 
     const { status, body } = describeApiError(exception);
+    if (
+      status === HttpStatus.TOO_MANY_REQUESTS &&
+      exception instanceof IdentityRateExceeded
+    ) {
+      response.setHeader('Retry-After', exception.retryAfterSeconds);
+    }
     response.status(status).json(body);
   }
 }

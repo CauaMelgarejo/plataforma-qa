@@ -12,3 +12,11 @@ Usuário sem autorização não consulta nem exporta dados ou arquivos; Dev isol
 Validar fluxo positivo, dados inválidos, acesso negado, persistência e regressão; testar concorrência e histórico quando aplicável.
 ## Pendências e propostas
 Escopo de papéis globais e exceções administrativas a detalhar.
+
+## Recorte aprovado da Etapa 03 — 04/12/2026
+
+Equipes, seis perfis, múltiplos perfis por usuário, concessões individuais, restrições explícitas e motor de autorização integram a etapa. Projetos reais pertencem à Etapa 04. A validação integral de CA-ACL-01 continua a exigir os casos de acesso por projeto e de operações funcionais. [Matriz da Etapa 03](../../development-control/AUTH_SECURITY_PERMISSION_MATRIX.md)
+
+## Recorte aprovado da Etapa 04 — 04/12/2026
+
+DEC-PRJ-06 a DEC-PRJ-13 exigem vínculo vigente inclusive para ADM, gestor inicial e preservação de gestor efetivo, permissões individuais contextuais, delegação expressa e equipe sem concessão automática. A proteção de último ADM permanece independente da guarda contextual. [Decisões oficiais](../../development-control/PROJECT_REQUIREMENTS_APPROVED_DECISIONS.md) · [Matriz de autorização](../../development-control/PROJECT_REQUIREMENTS_PERMISSION_MATRIX.md)

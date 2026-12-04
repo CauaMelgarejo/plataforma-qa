@@ -1,4 +1,9 @@
 # CASE — Cenários
+
+## Recorte autorizado da Etapa 05.1
+
+A Etapa 05.1 implementa cadastro, passos ordenáveis, edição tradicional ou BDD, aprovação, arquivamento, reativação em Rascunho, histórico, configurações por projeto e vínculos bidirecionais com requisitos. O QA pode aprovar seu próprio cenário. Edições relevantes e mudanças de vínculo exigem nova aprovação. Projetos arquivados permitem consulta autorizada e bloqueiam mutações ordinárias. A cobertura mede requisitos ativos com ao menos um vínculo vigente a cenário aprovado. A captura de snapshot e a execução ficam em EXEC. [Decisões, modelo e rastreio](../../development-control/STAGE_05_TEST_CASES_PLAN.md#consolidação-autorizada--etapa-051)
+
 Entrega: MVP 1.0.
 ## RN-CASE-01 — Regras consolidadas
 ID, título, descrição, projeto, módulo, classificação, prioridade, pré-condições, massa, responsável, status, datas, complexidade; passos ordenáveis com ação e esperado; BDD Dado/Quando/Então; próprio QA pode aprovar; não exigir versionamento manual; snapshot na execução.

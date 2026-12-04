@@ -9,3 +9,649 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum RoleCode {
+  ADM
+  LQA
+  QA
+  DEV
+  LD
+  VIS
+}
+
+enum PermissionEffect {
+  ALLOW
+  DENY
+}
+
+enum TokenState {
+  PENDING
+  CONSUMED
+  REVOKED
+  SUPERSEDED
+  EXPIRED
+}
+
+enum DeliveryStatus {
+  PREPARING
+  SENT
+  FAILED
+  UNKNOWN
+}
+
+enum SessionRevocationReason {
+  LOGOUT
+  SELF
+  ADMIN
+  PASSWORD_RESET
+  PASSWORD_CHANGE
+  USER_DISABLED
+  KEY_COMPROMISED
+}
+
+enum AuditActorKind {
+  USER
+  ANONYMOUS
+  SYSTEM
+  LOCAL_OPERATOR
+}
+
+enum AuditOutcome {
+  SUCCEEDED
+  REJECTED
+  FAILED
+}
+
+model User {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email             String
+  emailNormalized   String    @unique
+  displayName       String
+  passwordHash      String
+  passwordChangedAt DateTime  @default(now()) @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  disabledAt        DateTime? @db.Timestamptz(3)
+
+  sessions           Session[]
+  passwordResets     PasswordResetToken[]
+  invitationsIssued  Invitation[]         @relation("InvitationIssuer")
+  acceptedInvite     Invitation?          @relation("InvitationConsumer")
+  roles              UserRole[]           @relation("UserRoleOwner")
+  rolesGranted       UserRole[]           @relation("UserRoleGranter")
+  rolesRevoked       UserRole[]           @relation("UserRoleRevoker")
+  permissions        UserPermission[]     @relation("UserPermissionOwner")
+  permissionsSet     UserPermission[]     @relation("UserPermissionSetter")
+  permissionsRevoked UserPermission[]     @relation("UserPermissionRevoker")
+  teamsCreated       Team[]               @relation("TeamCreator")
+  teamsArchived      Team[]               @relation("TeamArchiver")
+  memberships        TeamMember[]         @relation("TeamMemberOwner")
+  membershipsAdded   TeamMember[]         @relation("TeamMemberAdder")
+  membershipsRemoved TeamMember[]         @relation("TeamMemberRemover")
+  auditAsActor       AuditLog[]           @relation("AuditActor")
+  auditAsSubject     AuditLog[]           @relation("AuditSubject")
+
+  projectPrimaryOwnerRows                      Project[]                        @relation("ProjectOwner")
+  projectCreatedByRows                         Project[]                        @relation("ProjectCreator")
+  projectArchivedByRows                        Project[]                        @relation("ProjectArchiver")
+  projectMemberUserRows                        ProjectMember[]                  @relation("ProjectMemberOwner")
+  projectMemberStartedByRows                   ProjectMember[]                  @relation("ProjectMemberStarter")
+  projectMemberEndedByRows                     ProjectMember[]                  @relation("ProjectMemberEnder")
+  projectTeamLinkedByRows                      ProjectTeam[]                    @relation("ProjectTeamLinker")
+  projectTeamUnlinkedByRows                    ProjectTeam[]                    @relation("ProjectTeamUnlinker")
+  projectModuleCreatedByRows                   ProjectModule[]                  @relation("ProjectModuleCreator")
+  projectModuleArchivedByRows                  ProjectModule[]                  @relation("ProjectModuleArchiver")
+  requirementCreatedByRows                     Requirement[]                    @relation("RequirementCreator")
+  requirementArchivedByRows                    Requirement[]                    @relation("RequirementArchiver")
+  requirementBusinessRuleCreatedByRows         RequirementBusinessRule[]        @relation("RequirementRuleCreator")
+  requirementBusinessRuleArchivedByRows        RequirementBusinessRule[]        @relation("RequirementRuleArchiver")
+  requirementAcceptanceCriterionCreatedByRows  RequirementAcceptanceCriterion[] @relation("RequirementCriterionCreator")
+  requirementAcceptanceCriterionArchivedByRows RequirementAcceptanceCriterion[] @relation("RequirementCriterionArchiver")
+  requirementHistoryActorRows                  RequirementHistory[]             @relation("RequirementHistoryActor")
+  testCasesCreated                             TestCase[]                       @relation("TestCaseCreator")
+  testCasesResponsible                         TestCase[]                       @relation("TestCaseResponsible")
+  testCaseRequirementsLinked                   TestCaseRequirement[]            @relation("TestCaseRequirementLinker")
+  testCaseRequirementsUnlinked                 TestCaseRequirement[]            @relation("TestCaseRequirementUnlinker")
+  testCaseHistoryRows                          TestCaseHistory[]                @relation("TestCaseHistoryActor")
+
+  @@index([disabledAt, createdAt])
+}
+
+model Invitation {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String
+  emailNormalized String
+  tokenDigest     Bytes          @unique @db.ByteA
+  keyVersion      Int            @db.SmallInt
+  state           TokenState     @default(PENDING)
+  deliveryStatus  DeliveryStatus @default(PREPARING)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  expiresAt       DateTime       @db.Timestamptz(3)
+  closedAt        DateTime?      @db.Timestamptz(3)
+  issuedById      String         @db.Uuid
+  consumedById    String?        @unique @db.Uuid
+  supersedesId    String?        @unique @db.Uuid
+
+  issuedBy   User        @relation("InvitationIssuer", fields: [issuedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  consumedBy User?       @relation("InvitationConsumer", fields: [consumedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  supersedes Invitation? @relation("InvitationReplacement", fields: [supersedesId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replacedBy Invitation? @relation("InvitationReplacement")
+
+  @@index([emailNormalized, createdAt])
+  @@index([expiresAt])
+  @@index([issuedById])
+  @@index([keyVersion, state])
+}
+
+model Session {
+  id                String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String                   @db.Uuid
+  tokenDigest       Bytes                    @unique @db.ByteA
+  keyVersion        Int                      @db.SmallInt
+  deviceLabel       String?
+  createdAt         DateTime                 @default(now()) @db.Timestamptz(3)
+  lastActivityAt    DateTime                 @default(now()) @db.Timestamptz(3)
+  absoluteExpiresAt DateTime                 @db.Timestamptz(3)
+  revokedAt         DateTime?                @db.Timestamptz(3)
+  revocationReason  SessionRevocationReason?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, revokedAt])
+  @@index([lastActivityAt])
+  @@index([absoluteExpiresAt])
+  @@index([keyVersion, revokedAt])
+}
+
+model PasswordResetToken {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String         @db.Uuid
+  tokenDigest    Bytes          @unique @db.ByteA
+  keyVersion     Int            @db.SmallInt
+  state          TokenState     @default(PENDING)
+  deliveryStatus DeliveryStatus @default(PREPARING)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime       @db.Timestamptz(3)
+  closedAt       DateTime?      @db.Timestamptz(3)
+  supersedesId   String?        @unique @db.Uuid
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  supersedes PasswordResetToken? @relation("ResetReplacement", fields: [supersedesId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  replacedBy PasswordResetToken? @relation("ResetReplacement")
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@index([keyVersion, state])
+}
+
+model Role {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        RoleCode         @unique
+  label       String
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String           @unique
+  resource  String
+  operation String
+  roles     RolePermission[]
+  users     UserPermission[]
+
+  @@unique([resource, operation])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model UserRole {
+  userId      String    @db.Uuid
+  roleId      String    @db.Uuid
+  grantedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  grantedById String    @db.Uuid
+  revokedAt   DateTime? @db.Timestamptz(3)
+  revokedById String?   @db.Uuid
+
+  user      User  @relation("UserRoleOwner", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  role      Role  @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  grantedBy User  @relation("UserRoleGranter", fields: [grantedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  revokedBy User? @relation("UserRoleRevoker", fields: [revokedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId, revokedAt])
+}
+
+model UserPermission {
+  userId       String           @db.Uuid
+  permissionId String           @db.Uuid
+  effect       PermissionEffect
+  setAt        DateTime         @default(now()) @db.Timestamptz(3)
+  setById      String           @db.Uuid
+  revokedAt    DateTime?        @db.Timestamptz(3)
+  revokedById  String?          @db.Uuid
+
+  user       User       @relation("UserPermissionOwner", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  setBy      User       @relation("UserPermissionSetter", fields: [setById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  revokedBy  User?      @relation("UserPermissionRevoker", fields: [revokedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, permissionId])
+  @@index([permissionId, revokedAt])
+}
+
+model Team {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String
+  nameNormalized String
+  description    String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
+  createdById    String       @db.Uuid
+  archivedAt     DateTime?    @db.Timestamptz(3)
+  archivedById   String?      @db.Uuid
+  members        TeamMember[]
+
+  createdBy  User  @relation("TeamCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedBy User? @relation("TeamArchiver", fields: [archivedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  projectLinks ProjectTeam[]
+
+  @@index([archivedAt, name])
+}
+
+model TeamMember {
+  teamId      String    @db.Uuid
+  userId      String    @db.Uuid
+  addedAt     DateTime  @default(now()) @db.Timestamptz(3)
+  addedById   String    @db.Uuid
+  removedAt   DateTime? @db.Timestamptz(3)
+  removedById String?   @db.Uuid
+
+  team      Team  @relation(fields: [teamId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user      User  @relation("TeamMemberOwner", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  addedBy   User  @relation("TeamMemberAdder", fields: [addedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  removedBy User? @relation("TeamMemberRemover", fields: [removedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([teamId, userId])
+  @@index([userId, removedAt])
+}
+
+model AuditLog {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  action        String
+  actorKind     AuditActorKind
+  actorId       String?        @db.Uuid
+  subjectUserId String?        @db.Uuid
+  resourceKind  String
+  resourceId    String?        @db.Uuid
+  occurredAt    DateTime       @default(now()) @db.Timestamptz(3)
+  outcome       AuditOutcome
+  correlationId String         @db.Uuid
+  metadata      Json           @default("{}")
+
+  actor   User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subject User? @relation("AuditSubject", fields: [subjectUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([actorId, occurredAt])
+  @@index([subjectUserId, occurredAt])
+  @@index([resourceKind, resourceId, occurredAt])
+  @@index([correlationId])
+}
+
+model RateLimitBucket {
+  keyHash             Bytes      @id @db.ByteA
+  eventsAt            DateTime[] @default([]) @db.Timestamptz(3)
+  pendingReservations Json       @default("{}")
+  expiresAt           DateTime   @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+enum RequirementPriority {
+  BAIXA
+  MEDIA
+  ALTA
+  CRITICA
+}
+
+enum ProjectSequenceKind {
+  MODULE
+  REQUIREMENT
+  CASE
+}
+
+enum CaseFormat {
+  TRADITIONAL
+  BDD
+}
+
+enum CaseState {
+  DRAFT
+  APPROVED
+  ARCHIVED
+}
+
+enum CaseKeyword {
+  GIVEN
+  WHEN
+  THEN
+  AND
+  BUT
+}
+
+model Project {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code           String    @unique @db.VarChar(16)
+  name           String    @db.VarChar(120)
+  nameKey        String
+  description    String?
+  primaryOwnerId String    @db.Uuid
+  color          String?   @db.VarChar(7)
+  icon           String?   @db.VarChar(64)
+  maxModuleDepth Int       @default(10) @db.SmallInt
+  revision       Int       @default(1)
+  treeRevision   Int       @default(1)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  createdById    String    @db.Uuid
+  archivedAt     DateTime? @db.Timestamptz(3)
+  archivedById   String?   @db.Uuid
+
+  primaryOwner        User                 @relation("ProjectOwner", fields: [primaryOwnerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy           User                 @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedBy          User?                @relation("ProjectArchiver", fields: [archivedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  members             ProjectMember[]
+  teamLinks           ProjectTeam[]
+  modules             ProjectModule[]
+  requirements        Requirement[]
+  sequences           ProjectSequence[]
+  testCases           TestCase[]
+  caseClassifications CaseClassification[]
+  caseComplexities    CaseComplexity[]
+
+  @@index([primaryOwnerId])
+  @@index([archivedAt, nameKey, id])
+}
+
+model ProjectMember {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String    @db.Uuid
+  userId      String    @db.Uuid
+  isManager   Boolean   @default(false)
+  startedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  startedById String    @db.Uuid
+  endedAt     DateTime? @db.Timestamptz(3)
+  endedById   String?   @db.Uuid
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user      User    @relation("ProjectMemberOwner", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  startedBy User    @relation("ProjectMemberStarter", fields: [startedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  endedBy   User?   @relation("ProjectMemberEnder", fields: [endedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, endedAt, projectId])
+  @@index([projectId, startedAt, id])
+}
+
+model ProjectTeam {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String    @db.Uuid
+  teamId       String    @db.Uuid
+  linkedAt     DateTime  @default(now()) @db.Timestamptz(3)
+  linkedById   String    @db.Uuid
+  unlinkedAt   DateTime? @db.Timestamptz(3)
+  unlinkedById String?   @db.Uuid
+
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  team       Team    @relation(fields: [teamId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  linkedBy   User    @relation("ProjectTeamLinker", fields: [linkedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unlinkedBy User?   @relation("ProjectTeamUnlinker", fields: [unlinkedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([projectId, unlinkedAt, teamId])
+  @@index([teamId, unlinkedAt])
+}
+
+model ProjectModule {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String    @db.Uuid
+  parentId     String?   @db.Uuid
+  serial       BigInt
+  name         String    @db.VarChar(120)
+  nameKey      String
+  position     Int
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  createdById  String    @db.Uuid
+  archivedAt   DateTime? @db.Timestamptz(3)
+  archivedById String?   @db.Uuid
+
+  project      Project         @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  parent       ProjectModule?  @relation("ProjectModuleTree", fields: [projectId, parentId], references: [projectId, id], map: "ProjectModule_same_project_parent", onDelete: Restrict, onUpdate: Restrict)
+  children     ProjectModule[] @relation("ProjectModuleTree")
+  requirements Requirement[]
+  testCases    TestCase[]
+  createdBy    User            @relation("ProjectModuleCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedBy   User?           @relation("ProjectModuleArchiver", fields: [archivedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([projectId, id])
+  @@unique([projectId, serial])
+  @@index([projectId, parentId, archivedAt, position, id])
+}
+
+model Requirement {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId           String              @db.Uuid
+  moduleId            String?             @db.Uuid
+  serial              BigInt
+  title               String              @db.VarChar(180)
+  description         String
+  priority            RequirementPriority @default(MEDIA)
+  revision            Int                 @default(1)
+  lastRuleNumber      Int                 @default(0)
+  lastCriterionNumber Int                 @default(0)
+  createdAt           DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
+  createdById         String              @db.Uuid
+  archivedAt          DateTime?           @db.Timestamptz(3)
+  archivedById        String?             @db.Uuid
+
+  project    Project                          @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  module     ProjectModule?                   @relation(fields: [projectId, moduleId], references: [projectId, id], map: "Requirement_same_project_module", onDelete: Restrict, onUpdate: Restrict)
+  createdBy  User                             @relation("RequirementCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedBy User?                            @relation("RequirementArchiver", fields: [archivedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rules      RequirementBusinessRule[]
+  criteria   RequirementAcceptanceCriterion[]
+  history    RequirementHistory[]
+  caseLinks  TestCaseRequirement[]
+
+  @@unique([projectId, id])
+  @@unique([projectId, serial])
+  @@index([projectId, archivedAt, moduleId, id])
+  @@index([projectId, archivedAt, priority, id])
+}
+
+model RequirementBusinessRule {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requirementId String    @db.Uuid
+  itemNumber    Int
+  title         String?   @db.VarChar(180)
+  description   String
+  position      Int
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  createdById   String    @db.Uuid
+  archivedAt    DateTime? @db.Timestamptz(3)
+  archivedById  String?   @db.Uuid
+
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User        @relation("RequirementRuleCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedBy  User?       @relation("RequirementRuleArchiver", fields: [archivedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([requirementId, itemNumber])
+  @@index([requirementId, archivedAt, position, id])
+}
+
+model RequirementAcceptanceCriterion {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requirementId String    @db.Uuid
+  itemNumber    Int
+  title         String?   @db.VarChar(180)
+  description   String
+  position      Int
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  createdById   String    @db.Uuid
+  archivedAt    DateTime? @db.Timestamptz(3)
+  archivedById  String?   @db.Uuid
+
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User        @relation("RequirementCriterionCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  archivedBy  User?       @relation("RequirementCriterionArchiver", fields: [archivedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([requirementId, itemNumber])
+  @@index([requirementId, archivedAt, position, id])
+}
+
+model RequirementHistory {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requirementId String   @db.Uuid
+  revision      Int
+  actorId       String   @db.Uuid
+  occurredAt    DateTime @default(now()) @db.Timestamptz(3)
+  event         String   @db.VarChar(40)
+  changes       Json     @db.JsonB
+  correlationId String   @db.Uuid
+
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor       User        @relation("RequirementHistoryActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([requirementId, revision])
+  @@index([correlationId])
+}
+
+model ProjectSequence {
+  projectId  String              @db.Uuid
+  kind       ProjectSequenceKind
+  lastNumber BigInt
+  project    Project             @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([projectId, kind])
+}
+
+model CaseClassification {
+  projectId String  @db.Uuid
+  code      String  @db.VarChar(40)
+  label     String  @db.VarChar(120)
+  active    Boolean @default(true)
+
+  project Project    @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cases   TestCase[]
+
+  @@id([projectId, code])
+}
+
+model CaseComplexity {
+  projectId String  @db.Uuid
+  value     Int
+  active    Boolean @default(true)
+
+  project Project    @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cases   TestCase[]
+
+  @@id([projectId, value])
+}
+
+model TestCase {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId           String              @db.Uuid
+  moduleId            String?             @db.Uuid
+  serial              BigInt
+  title               String              @db.VarChar(180)
+  description         String
+  format              CaseFormat
+  classificationCode  String              @db.VarChar(40)
+  classificationLabel String              @db.VarChar(120)
+  priority            RequirementPriority @default(MEDIA)
+  complexity          Int                 @default(1)
+  preconditions       String?
+  responsibleId       String?             @db.Uuid
+  testData            String?
+  state               CaseState           @default(DRAFT)
+  revision            Int                 @default(1)
+  createdById         String              @db.Uuid
+  createdAt           DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime            @default(now()) @updatedAt @db.Timestamptz(3)
+
+  project          Project               @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  module           ProjectModule?        @relation(fields: [projectId, moduleId], references: [projectId, id], map: "TestCase_same_project_module", onDelete: Restrict, onUpdate: Restrict)
+  responsible      User?                 @relation("TestCaseResponsible", fields: [responsibleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy        User                  @relation("TestCaseCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  classification   CaseClassification    @relation(fields: [projectId, classificationCode], references: [projectId, code], onDelete: Restrict, onUpdate: Restrict)
+  complexityConfig CaseComplexity        @relation(fields: [projectId, complexity], references: [projectId, value], onDelete: Restrict, onUpdate: Restrict)
+  steps            TestCaseStep[]
+  requirementLinks TestCaseRequirement[]
+  history          TestCaseHistory[]
+
+  @@unique([projectId, id])
+  @@unique([projectId, serial])
+  @@index([projectId, state, serial, id])
+  @@index([projectId, moduleId, state, serial])
+}
+
+model TestCaseStep {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  testCaseId String       @db.Uuid
+  position   Int
+  action     String?
+  expected   String?
+  keyword    CaseKeyword?
+  text       String?
+
+  testCase TestCase @relation(fields: [testCaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([testCaseId, position])
+}
+
+model TestCaseRequirement {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId     String    @db.Uuid
+  testCaseId    String    @db.Uuid
+  requirementId String    @db.Uuid
+  linkedAt      DateTime  @default(now()) @db.Timestamptz(3)
+  linkedById    String    @db.Uuid
+  unlinkedAt    DateTime? @db.Timestamptz(3)
+  unlinkedById  String?   @db.Uuid
+
+  testCase    TestCase    @relation(fields: [projectId, testCaseId], references: [projectId, id], map: "TestCaseRequirement_same_project_case", onDelete: Restrict, onUpdate: Restrict)
+  requirement Requirement @relation(fields: [projectId, requirementId], references: [projectId, id], map: "TestCaseRequirement_same_project_requirement", onDelete: Restrict, onUpdate: Restrict)
+  linkedBy    User        @relation("TestCaseRequirementLinker", fields: [linkedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unlinkedBy  User?       @relation("TestCaseRequirementUnlinker", fields: [unlinkedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([projectId, testCaseId, unlinkedAt, id], map: "TestCaseRequirement_by_case")
+  @@index([projectId, requirementId, unlinkedAt, id], map: "TestCaseRequirement_by_requirement")
+}
+
+model TestCaseHistory {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  testCaseId    String   @db.Uuid
+  revision      Int
+  actorId       String   @db.Uuid
+  event         String   @db.VarChar(40)
+  changes       Json     @db.JsonB
+  occurredAt    DateTime @default(now()) @db.Timestamptz(3)
+  correlationId String   @db.Uuid
+
+  testCase TestCase @relation(fields: [testCaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor    User     @relation("TestCaseHistoryActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([testCaseId, revision])
+  @@index([correlationId])
+}

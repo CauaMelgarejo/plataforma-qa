@@ -12,3 +12,7 @@ Log registra autor, data, antes/depois e justificativa quando aplicável; opera�
 Validar fluxo positivo, dados inválidos, acesso negado, persistência e regressão; testar concorrência e histórico quando aplicável.
 ## Pendências e propostas
 Retenção de logs e procedimento LGPD a definir.
+
+## Recorte aprovado da Etapa 03 — 04/12/2026
+
+A etapa registra eventos de identidade e administração. A consulta geral e a política definitiva de retenção ficam para aprovação e entrega próprias. CA-AUD-01 permanece como critério do módulo. [Política de auditoria de identidade](../../development-control/AUTH_SECURITY_POLICIES.md#auditoria-de-identidade)

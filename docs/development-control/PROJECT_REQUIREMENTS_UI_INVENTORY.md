@@ -1,0 +1,61 @@
+# Etapa 04 — Inventário de interfaces
+
+**Data:** 04/12/2026. Proposta de composição para revisão técnica final. Os caminhos de interface são candidatos e não alteram a navegação existente nesta sessão. [Design System entregue](DESIGN_SYSTEM_COMPONENT_STATUS.md) · [Regras aprovadas](PROJECT_REQUIREMENTS_APPROVED_DECISIONS.md) · [Permissões](PROJECT_REQUIREMENTS_PERMISSION_MATRIX.md)
+
+## Estrutura de navegação
+
+No contexto global, a sidebar recolhível mostra Projetos e os atalhos existentes autorizados. Ao entrar em um projeto, o cabeçalho informa nome, código e situação, a breadcrumb oferece retorno à lista e a navegação contextual apresenta as seções conforme a projeção de capacidades do backend. O menu usa capacidades apenas para apresentação. NestJS valida cada operação de leitura ou escrita, inclusive quando a URL é aberta diretamente.
+
+Reutilizar a preferência de tema já presente na aplicação, com claro, escuro e sistema, a identidade verde-petróleo e a fonte system-ui. Cor e ícone do projeto são atributos de identificação visual acompanhados de nome e código textuais. Preservar as páginas existentes de identidade, sem trocar o destino pós-login nesta etapa sem decisão correspondente. [Tema atual](../../apps/web/src/features/identity/theme-provider.tsx) · [Shell observado da identidade](../../apps/web/src/features/identity/common.tsx)
+
+## Páginas e composições
+
+| ID | Superfície e endereço candidato | Composição e tarefas | Reutilização | Estados e regra de acesso |
+|---|---|---|---|---|
+| UI-PRJ-01 | Lista global, /projetos | Página com título, busca de nome/código, filtros e paginação. Link da linha para detalhe e ação de criação no cabeçalho. Filtro de arquivados e indicação textual de situação | Sidebar, Header, Breadcrumb, DataTable, FilterPanel, Pagination, Button, Badge e feedback | Vazio inicial, zero resultados, erro de consulta, carregamento e lista filtrada pelo vínculo efetivo |
+| UI-PRJ-02 | Cadastro, /projetos/novo | Página de formulário com nome, código, descrição, responsável principal, cor e ícone. O limite inicial é 10. Equipes, membros e mudança de profundidade seguem ações contextualizadas depois da criação | FormField, Label, Input, Textarea, Select, Button, Alert | O servidor cria o vínculo inicial do gestor e preenche autoria e datas. Validar obrigatórios, normalização, conflito e prevenção de envio duplicado |
+| UI-PRJ-03 | Visão geral e edição, /projetos/[projeto] | Página guarda a navegação contextual. Aba Visão geral mostra os dados do projeto. Painel de edição para campos mutáveis e confirmação para transições | ProjectNavigation, Header, Breadcrumb, Tabs, Card, Drawer, ConfirmationDialog e FormField | Código somente leitura. Projeto arquivado exibe indicação persistente de consulta histórica. Reativação aparece só para quem tiver a capacidade ratificada |
+| UI-PRJ-04 | Membros e equipes, seções do projeto | Abas separadas no mesmo contexto. Listas e histórico filtrável de vínculos. Painel para inclusão/encerramento e confirmação para alterações de alto impacto | Tabs, DataTable, FilterPanel, Pagination, Drawer e ConfirmationDialog | Distinguir vínculo pessoal de associação de equipe. Explicar que a equipe não concede acesso. Mostrar conflito de último gestor sem identificar dados de projeto inacessível |
+| UI-PRJ-05 | Permissões, aba do projeto | Tabela por usuário e ação com valores de efeito e escopo apresentados em texto. Painel de alteração lista apenas ações delegáveis confirmadas pelo backend | Tabs, DataTable, FormField, Select, Badge, Drawer e Alert | Distinguir concessão e restrição. Após alteração atualizar a projeção e tratar 403/404 de forma consistente. Caso a própria autoridade tenha sido retirada, sair do contexto afetado sem manter detalhes em tela |
+| UI-PRJ-06 | Árvore, aba Módulos | Lista hierárquica expansível. Painel para criar/editar módulos, escolha de destino para mover, ações explícitas de subir/descer e confirmação para arquivar/reativar | Tabs, Button, FormField, Input, Select, Drawer, ConfirmationDialog e Badge | Comunicar posição, nível, desdobramento e situação textual. Orientar revisão dos campos em validação inválida e recarga em conflito pelo envelope existente. Nas mutações, aguardar resposta do servidor antes de refletir a conclusão |
+| UI-REQ-01 | Lista contextual, /projetos/[projeto]/requisitos | Página com busca, filtros, paginação, ativos/arquivados e acesso à matriz. Link para cadastro e consulta de requisito | DataTable, FilterPanel, Search via Input, Pagination, Button, Badge e feedback | Sem dados, sem resultados, falha, carregamento. Exibir módulo ausente como informação textual. Ocultar ações fora da capacidade projetada |
+| UI-REQ-02 | Cadastro e edição, /projetos/[projeto]/requisitos/novo e /requisitos/[requisito] dentro do projeto | Formulário principal em página para título, descrição, prioridade e módulo opcional. Seções do detalhe para regras e critérios de aceite, com painéis de criação/edição de itens. Arquivo e reativação em confirmações | FormField, Label, Input, Textarea, Select, Tabs, Drawer, ConfirmationDialog, Alert e StatusIndicator | Critério de aceite opcional no cadastro inicial, com estado vazio explicativo. Mostrar conflito de edição e oferecer recarga explícita preservando o rascunho corrente em memória. Sem autosave de negócio nesta proposta |
+| UI-REQ-03 | Histórico, aba do detalhe do requisito | Lista paginada de autor, data e mudanças relevantes, com painel de valores anteriores quando a política de leitura permitir | Tabs, DataTable, Pagination, Drawer e estados de feedback | Sem edição. Restringir dados contextualmente. Manter consulta histórica após arquivo quando autorizado |
+| UI-REQ-04 | Matriz, /projetos/[projeto]/rastreabilidade | Página vinculada à área de requisitos, com código, título, módulo associado, prioridade, situação e cobertura. Filtros por campos ratificados, paginação e retorno ao requisito | DataTable, FilterPanel, Pagination, Badge, Link e EmptyState | Cobertura estritamente N/D até CASE, com explicação textual. Requisitos arquivados consultáveis como histórico, fora do denominador ativo |
+
+Tratar abas que ocultam conteúdo no mesmo documento com o componente Tabs. Para seções com URL própria, usar navegação com links e estado atual, preservando o histórico do navegador. Guardar na URL somente filtros não sensíveis e paginação compatível com o contrato. Se um cursor opaco for inválido ao retornar, aplicar os mesmos filtros a partir da primeira página com aviso. Reaplicar filtros, busca e, quando possível, posição ao voltar. Após mudar de projeto, limpar seleção e o cursor do contexto anterior.
+
+### Adaptações observadas na revisão do código
+
+- O componente ProjectNavigation tem rótulo acessível fixo “Contexto do catálogo” e alterna apenas dois contextos. Tabs também tem rótulo fixo “Demonstração”. Para uso funcional, parametrizar os rótulos com valores padrão compatíveis com a Etapa 02 ou compor navegação contextual com links e os tokens existentes. A Breadcrumb atual exibe itens sem links. Compor a ação de retorno e conservar nome de navegação e indicação de página atual.
+- O componente Pagination atual exige página e total conhecidos. Se a API aprovar cursor sem total, usar controles de anterior/próximo com os botões e estados existentes, ou adaptar o componente preservando sua interface atual. A interface deve representar somente as páginas conhecidas. O total de requisitos ativos para a matriz não equivale a total de páginas dos filtros.
+- Conferir ícones e cores personalizáveis também em texto, contraste e leitura em ambos os temas. Seleção por teclado, foco e rótulos devem ser verificados na aplicação, além do catálogo. [Navegação](../../apps/web/src/components/navigation/navigation.tsx) · [Tabela e paginação](../../apps/web/src/components/data/table.tsx)
+
+## Estados transversais e ações críticas
+
+| Estado | Tratamento previsto |
+|---|---|
+| Carregamento inicial e ação em progresso | Layout estável com Skeleton ou LoadingState. Ação indica pendência e impede duplicação. Marcar região ocupada quando aplicável e comunicar fim da atualização de forma acessível. |
+| Vazio e sem resultado | EmptyState com mensagem sobre ausência de dados ou sobre os filtros pesquisados. Mostrar ações de criação ou limpeza somente quando aplicáveis. |
+| Não autenticado, sem ação e recurso invisível | Fluxo de identidade para sessão ausente/expirada. Resposta específica de ação negada somente se o projeto for consultável. Para recurso invisível, mensagem neutra sem título ou contagem do domínio, conforme política final 403/404. |
+| Erros 422 e 409 candidatos | Associar erro de campo a rótulos, apresentar resumo quando útil e focar o primeiro erro. Para conflito preservar entrada local e permitir recarregar/recomparar. Não reenviar silenciosamente. |
+| Arquivado | Exibir status textual e data quando disponível. Usar componentes de consulta, manter links históricos autorizados e oferecer reativação somente quando a regra e a capacidade forem confirmadas. |
+| Diálogo e painel | Nome acessível, foco inicial previsível, Escape quando seguro, contenção de foco modal e retorno ao controle de origem ou a um elemento equivalente se removido. |
+| Movimento e ordenação | Operáveis por teclado com escolha de destino e controles explícitos. Anunciar confirmação/erro e nova posição. Arrastar não é pré-condição de uso. |
+| Feedback e densidade | Linguagem PT-BR, mensagens por texto e não apenas cor. Tabelas com cabeçalhos e navegação por teclado, sem rolagem horizontal global em tela estreita. Preservar colunas informativas por composição responsiva. |
+
+## Árvore e componentes adiados
+
+O catálogo entregue tem navegação de projeto, tabelas, filtros e controles de expansão possíveis por botões e listas. A proposta é compor a árvore com listas aninhadas, botão de expansão com estado anunciado, links para seleção e comandos de mover/ordenar utilizáveis por teclado. Limitar expansões e carregamento quando o tamanho da lista exigir. A solução é suficiente para o fluxo planejado e deve ser validada em largura de 390 px e desktop. Se a revisão comprovar necessidade de componente especializado de árvore, virtualização, seletor avançado ou nova dependência, documentar lacuna e solicitar aprovação específica antes da adoção. Nenhum componente adiado é tratado como incorporado.
+
+Verificar contraste, foco, nome acessível, conteúdo refluído, tema do sistema, preferência de animação reduzida e transições com Playwright e axe, além de validação assistiva real em roteiro separado. Cenários principais incluem localizar projeto, alternar contexto, mover subárvore, cancelar diálogo, tratar conflito, distinguir N/D e navegar no histórico. Mantêm-se os 20 cenários assistivos históricos de CA-DS-05. [Plano de testes](PROJECT_REQUIREMENTS_TEST_PLAN.md) · [Relatório de acessibilidade do Design System](DESIGN_SYSTEM_ACCESSIBILITY_REPORT.md)
+
+## Ajustes decorrentes da aprovação complementar
+
+- Expor no cadastro do projeto confirmação de associação ordinária quando o responsável informado for diferente do criador. No arquivado, oferecer seleção de sucessor na confirmação de reativação apenas se houver responsável inválido e o backend confirmar as duas capacidades exigidas. Seletores respeitam o contexto da ação.
+- No cadastro de requisito, exibir Média como valor inicial e preservar seleção válida durante erro. Não substituir entrada inválida por Média. Histórico exibe mudança de prioridade.
+- Recuperação é superfície operacional restrita ao envio do artefato de autorização pelo executor nominado. A superfície não lista projetos arquivados, não fornece conteúdo e não reativa. A navegação continua condicionada à autoridade efetiva e à configuração do gate. [Contrato](PROJECT_REQUIREMENTS_API_CONTRACTS.md)
+
+## Interfaces implementadas sob RBAC
+
+A entrada fica em `/projetos`. A criação fica em `/projetos/novo`. Sob `/projetos/[projeto]` ficam dados e ações do projeto, membros e equipes, árvore, requisitos com itens e histórico, matriz e recuperação administrativa. Os estados e botões seguem as capacidades calculadas pelo NestJS. A recuperação fica disponível no projeto arquivado para ADM efetivo e mantém reativação em ação separada. Interfaces de autorização excepcional ficaram no inventário histórico.

@@ -33,16 +33,91 @@ Decisão humana de 03/12/2026. Etapa concluída e aprovada com ressalvas. A evid
 
 ## Etapa 02 — Design System
 
-Os critérios abaixo são propostos e aguardam aprovação. O aceite funcional dos módulos segue na [matriz oficial](../05-quality/TRACEABILITY.md).
+O responsável aprovou a etapa com ressalvas em 04/12/2026. Reconheceu seis critérios verificados e os 86 testes aprovados na última execução registrada, dos quais 56 são regressões da fundação. O aceite humano da ressalva preserva CA-DS-05 como parcialmente verificado. A [matriz técnica](DESIGN_SYSTEM_ACCESSIBILITY_REPORT.md#matriz-dos-sete-critérios) e o [relatório de implementação](DESIGN_SYSTEM_IMPLEMENTATION_REPORT.md) preservam as evidências anteriores. O aceite funcional dos módulos segue na [matriz oficial](../05-quality/TRACEABILITY.md).
 
-| Origem | Componente ou entrega | Tarefa | Aceite proposto | Evidência futura |
+| Origem | Componente ou entrega | Tarefa | Critério | Situação técnica e evidência |
 |---|---|---|---|---|
-| UX identidade, tema e tokens | Tokens, tema e densidade | TASK-DS-01 | CA-DS-01 | Contraste renderizado, estados e temas |
-| UX controles, formulários e feedback | Primitivos P0 e estados | TASK-DS-02 | CA-DS-02 | Unidade, interação, rótulos e anúncios |
-| UX navegação e padrões de dados | Sidebar, abas, diálogo e tabela | TASK-DS-03 | CA-DS-03 | Fluxo sintético navegável, teclado, foco e reflow |
-| Solicitação da Etapa 02 | Catálogo e guia | TASK-DS-04 | CA-DS-04 | Demonstrações locais e HTTP 404 produtivo |
-| UX acessibilidade e qualidade | WCAG nas superfícies da etapa | TASK-DS-05 | CA-DS-05 | Verificação manual e automatizada, nos dois temas |
-| Fundação e estratégia de qualidade | Regressões e gates de build | TASK-DS-05 | CA-DS-06 | Relatório de comandos e preservação dos 56 testes |
-| Escopo, UX e módulos futuros | P1 aprovados e contratos especializados | TASK-DS-06 | CA-DS-07 | Aceites individuais e especificação documental |
+| UX identidade, tema e tokens | Tokens, tema e densidade | TASK-DS-01 | CA-DS-01 | Verificado. Identidade, estados e temas. |
+| UX controles, formulários e feedback | Primitivos P0 e estados | TASK-DS-02 | CA-DS-02 | Verificado. Unidade, interação e rótulos. |
+| UX navegação e padrões de dados | Sidebar, abas, diálogo e tabela | TASK-DS-03 | CA-DS-03 | Verificado. Fluxo sintético navegável, teclado, foco e reflow. |
+| Solicitação da Etapa 02 | Catálogo e guia | TASK-DS-04 | CA-DS-04 | Verificado. Demonstrações locais e HTTP 404 produtivo. |
+| UX acessibilidade e qualidade | WCAG nas superfícies da etapa | TASK-DS-05 | CA-DS-05 | **Parcialmente verificado.** Ressalva aceita. Os 20 cenários com leitor de tela real são obrigatórios antes da homologação final do MVP 1.0. [Roteiro manual](DESIGN_SYSTEM_ACCESSIBILITY_REPORT.md#roteiro-dos-20-cenários) |
+| Fundação e estratégia de qualidade | Regressões e gates de build | TASK-DS-05 | CA-DS-06 | Verificado. Comandos registrados e 56 testes da fundação preservados. |
+| Escopo, UX e módulos futuros | P1 aprovados e contratos especializados | TASK-DS-06 | CA-DS-07 | Verificado. Oito P1 entregues. Os 21 itens adiados permanecem no backlog. |
 
 [Plano](DESIGN_SYSTEM_PLAN.md) · [Inventário com rastreios de consumo futuro](DESIGN_SYSTEM_COMPONENT_INVENTORY.md)
+
+## Etapa 03 — Autenticação e Segurança
+
+| Origem | Escopo | Critérios e evidência prevista |
+|---|---|---|
+| RN-AUTH-01 | Identidade, convites, credenciais e sessões | CA-AUTH-01 e CA-SEC-01 a 10. Unidade, HTTP, PostgreSQL local e E2E. |
+| RN-ACL-01 | Equipes, seis perfis, vínculos, permissões individuais, restrições e motor central | CA-SEC-11 a 15. O CA-ACL-01 preserva a validação futura do isolamento por projeto e dos recursos funcionais. |
+| RN-AUD-01 | Eventos de identidade e administração | CA-SEC-16 e 17. O CA-AUD-01 preserva o escopo futuro do módulo de auditoria. |
+| DEC-SEC-01 a DEC-SEC-30 | Integridade, segurança, interface, contrato e gate | CA-SEC-18 a 24 e vínculos específicos por critério. Linha de base preservada em 56 + 30 casos. |
+
+[Matriz com pré-condições e evidências por critério](AUTH_SECURITY_ACCEPTANCE_CRITERIA.md) · [Plano de testes](AUTH_SECURITY_TEST_PLAN.md)
+
+GATE-SEC-01 afeta RT-SEC-04 e CA-SEC-10/14/15/18. GATE-SEC-02 afeta RT-SEC-05/09/10 e CA-SEC-02/09/15/22. GATE-SEC-03 afeta DEC-SEC-11, RT-SEC-02 e CA-SEC-01/02/05/08. A revisão documental ainda não produz parecer funcional de aceite para nenhum critério da Etapa 03. [Gate inicial](AUTH_SECURITY_TECHNICAL_REVIEW.md#gate-inicial-da-implementação--04122026)
+
+Os três bloqueios foram resolvidos documentalmente. CA-SEC-11/18 têm evidência inicial de seed, unicidade concorrente e rollback no lote de dados. CA-SEC-02/09/15/22 recebem a exigência de 202 sem projeção de dados. CA-SEC-05/08 exigem fonte offline íntegra para nova senha, com login independente. A homologação funcional depende das suítes dos lotes seguintes.
+
+A série histórica da implementação verificou 13 critérios com parecer aprovado e 12 parcialmente verificados. A auditoria complementar atualiza a classificação para 19 aprovados no recorte local e seis parcialmente verificados, preservando o identificador CA-AUTH-01. A matriz de cobertura registra as evidências e lacunas das 40 operações REST. [Aceite](AUTH_SECURITY_ACCEPTANCE_MATRIX.md) · [Cobertura REST](AUTH_SECURITY_COVERAGE_MATRIX.md) · [Resultado histórico da implementação](AUTH_SECURITY_IMPLEMENTATION_REPORT.md)
+
+O aceite humano da Etapa 03 em 04/12/2026 confirmou somente o recorte de desenvolvimento local. CA-SEC-01/05/09/19/20/21 seguem parcialmente verificados. A matriz técnica permanece a fonte de classificação. As verificações locais TASK-SEC-L01 a L07 e as pendências operacionais HOM-01 a HOM-14 registram seus critérios e condições de encerramento. [Aprovação](APPROVALS.md) · [Verificações locais](TASK_BOARD.md#verificações-locais-remanescentes-da-etapa-03) · [Homologação](OPERATIONAL_HOMOLOGATION_BACKLOG.md)
+
+## Etapa 04 — projetos e requisitos em planejamento
+
+| Requisito | Critério oficial | Evidência planejada |
+|---|---|---|
+| RN-PRJ-01 | CA-PRJ-01 | Hierarquia e profundidade, integridade por projeto, histórico e bloqueio de alterações após arquivamento. Prova de novas execuções depende de EXEC. |
+| RN-REQ-01 | CA-REQ-01 | Rastreabilidade, arquivamento sem perda de histórico e denominador ativo. Evidência bidirecional com cenários depende de CASE. |
+| RN-ACL-01 | CA-ACL-01 | Isolamento de projetos, vínculo e precedência de restrição. Provas de cenários, exportações e arquivos permanecem nos módulos consumidores. |
+
+[Plano e critérios de verificação](PROJECTS_REQUIREMENTS_PLAN.md#aceite-testes-e-evidência-prevista)
+
+### Consolidação da Etapa 04
+
+| Trilha oficial | Decisões aplicáveis | Critérios complementares propostos | Evidência planejada |
+|---|---|---|---|
+| RN-PRJ-01 → CA-PRJ-01 | DEC-PRJ-01 a 06, 09, 13 a 21 e 29 | CA-PRJ-02 a 06 e 09 a 14 | Projeto, identificadores, vínculos, árvore, estados e provas concorrentes. Guarda de nova execução fica no consumidor EXEC. |
+| RN-ACL-01 → CA-ACL-01 | DEC-PRJ-06 a 13 e 29 | CA-PRJ-04 a 08, 10, 14 e 15 | Matriz por capacidade, negações com vínculo e múltiplos perfis, evidência de isolamento. Cenários, arquivos e exportação ficam nos consumidores. |
+| RN-REQ-01 → CA-REQ-01 | DEC-PRJ-22 a 30 | CA-REQ-02 a 08 | Requisitos, itens, histórico, matriz e denominador ativo. Vínculo real nos dois sentidos depende de CASE. |
+| RN-AUD-01, arquitetura e Design System | DEC-PRJ-11 a 13, 28 a 30 e preservação da Etapa 03 | CA-PRJ-15 a 19 | Eventos, UI e acessibilidade, meta de consultas, regressões e escopo. Consulta geral continua em AUD. |
+
+As 30 decisões estão mapeadas às sete questões do plano inicial. Os três critérios oficiais mantêm sua origem e o aceite local depende de execução futura efetiva. [Mapa das decisões](PROJECT_REQUIREMENTS_APPROVED_DECISIONS.md) · [Matriz completa e evidência por critério](PROJECT_REQUIREMENTS_ACCEPTANCE_CRITERIA.md) · [Casos de teste](PROJECT_REQUIREMENTS_TEST_PLAN.md)
+
+RT-PRJ-01 a 05 → CA-PRJ-04/05/07/08/14 e CA-ACL-01. RT-PRJ-06 a 13 → CA-PRJ-05/09/10/11/15, CA-REQ-06 e CA-PRJ-01. RT-PRJ-14 a 20 → CA-PRJ-03/11/12/13/14 e CA-REQ-03/04/05. RT-PRJ-21 a 26 → CA-PRJ-07/08/16/17/18/19, CA-REQ-07/08 e salvaguarda dos critérios oficiais. CA-PRJ-10/15 e CA-ACL-01 vinculam a recuperação excepcional ao GATE-PRJ-01. Aprovação de critério requer comprovação futura. [Gate e dependências](PROJECT_REQUIREMENTS_TECHNICAL_REVIEW.md#gate-inicial--autorização-definitiva-condicionada)
+
+### Rastreio do reteste de GATE-PRJ-01 a GATE-PRJ-04
+
+| Deliberação | Entregas afetadas | Evidência planejada ou existente |
+|---|---|---|
+| GATE-PRJ-01 | CA-PRJ-05/08/09/10/14/15, CA-ACL-01 | API-X01 e registro de consumo. Oito verificações sintéticas de assinatura/contexto. Consumo e auditoria ainda não testados em runtime. |
+| GATE-PRJ-02 | CA-PRJ-02/04/05/10/14 | API-P02/P06/P08 e API-M03. Testar associação inicial, transferência atômica e guardas conjuntas. |
+| GATE-PRJ-03 | CA-PRJ-04/05/07/08/14 e CA-ACL-01 | Matriz atualizada. Falta origem autorizada das três concessões especiais. |
+| GATE-PRJ-04 | CA-REQ-02/05 | Default MEDIA gerado em DDL temporário, com validação HTTP e histórico futuros. |
+
+[Reteste](PROJECT_REQUIREMENTS_TECHNICAL_REVIEW.md#reteste-após-a-aprovação-complementar)
+
+## Pilha vigente de evidências — Etapa 04 RBAC
+
+| Requisito | Artefato de implementação | Validação |
+| --- | --- | --- |
+| RN-PRJ-01 | ProjectDomainService, ProjectController, árvore e telas de projeto | CA-PRJ-01 a CA-PRJ-19 na [matriz](PROJECT_REQUIREMENTS_ACCEPTANCE_MATRIX.md) |
+| RN-REQ-01 | RequirementsService, itens, RequirementHistory e matriz | CA-REQ-01 a CA-REQ-08 na [matriz](PROJECT_REQUIREMENTS_ACCEPTANCE_MATRIX.md) |
+| RN-ACL-01 | ProjectAuthorizationService, ProjectAclService, guards de vigência e BFF | CA-ACL-01 e CA-PRJ-04/05/06/07/08 na [matriz](PROJECT_REQUIREMENTS_ACCEPTANCE_MATRIX.md) |
+| RN-AUD-01 | AuditLog e RequirementHistory | CA-PRJ-15, [auditoria independente](PROJECT_REQUIREMENTS_AUDIT_REPORT.md) |
+
+Os 28 critérios preservam identificadores e os comportamentos atuais seguem as substituições aprovadas. A cadeia OpenAPI → métodos e endpoints está na [matriz de cobertura](PROJECT_REQUIREMENTS_COVERAGE_MATRIX.md). O histórico e as pendências das Etapas 01–03 permanecem.
+
+O aceite humano da Etapa 04 preserva as 19 classificações técnicas parciais. Na proposta da Etapa 05, RN-CASE-01 e CA-CASE-01 orientam a criação e manutenção de cenários. CA-REQ-01 recebe evidência incremental apenas quando existirem vínculos reais bidirecionais. CA-ACL-01 recebe evidência incremental de isolamento no recorte CASE. A guarda de execução de CA-PRJ-01 e o snapshot e bloqueio de execução de CA-CASE-01 dependem de EXEC. [Plano](STAGE_05_TEST_CASES_PLAN.md)
+
+| Critério | Rastreio da Etapa 05.1 | Dependência preservada |
+| --- | --- | --- |
+| RN-CASE-01 / CA-CASE-01 | Cadastro, edição, passos, formatos, estado, auditoria e recorte de RBAC em `cases.spec.ts` e `case-browser.spec.ts`. | Snapshot de execução e bloqueio de executar cenário arquivado em EXEC. |
+| CA-REQ-01 | Integridade da junção, leitura bidirecional e cobertura real da base ativa em `cases.spec.ts`. | A situação parcial da Etapa 04 permanece registrada. A cobertura validada depende de EXEC. |
+| CA-ACL-01 | Perfis, união, vínculo vigente, isolamento de projeto e 403/404 no recorte CASE. | Arquivos, exportações e execução em módulos futuros. |
+| CA-PRJ-01 | Consulta histórica e bloqueio de mutação de CASE em projeto arquivado. | Bloqueio de iniciar execução em EXEC. |
+
+[Resultados da Etapa 05.1](TEST_RESULTS.md#etapa-051--case)

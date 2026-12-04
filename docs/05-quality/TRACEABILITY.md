@@ -28,3 +28,11 @@ Cada linha vincula regra, aceite e entrega. Implementação e evidência de test
 - TASK-FUND-02 → CA-FUND-010 → filtro HTTP e suítes unitária e HTTP → APROVADO após reteste. A regressão preserva HTTP 415 e a classificação de log.
 - TASK-FUND-06 → CA-FUND-022 → SEM EVIDÊNCIA SUFICIENTE para atestar o histórico de publicação. A decisão de eventual aceite com ressalva cabe ao responsável.
 - [Matriz atualizada dos 24 critérios e evidências](../development-control/FOUNDATION_REMEDIATION_REPORT.md).
+
+## Etapa 04 — detalhamento documental de projetos e requisitos
+
+- RN-PRJ-01 → CA-PRJ-01 → árvore, integridade e leitura histórica no recorte local. A validação de novas execuções após arquivamento inclui EXEC quando disponível.
+- RN-REQ-01 → CA-REQ-01 → histórico, requisitos ativos no denominador e cobertura N/D nesta etapa. A comprovação bidirecional da associação depende de CASE.
+- RN-ACL-01 → CA-ACL-01 → isolamento por projeto, vínculo vigente e precedência. Os casos de cenários, arquivos e exportações pertencem aos módulos consumidores.
+
+RT-PRJ-24 aprovou os 25 critérios complementares para verificação. RT-PRJ-25 mantém a avaliação parcial dos critérios que dependem de consumidores futuros. [Decisões aprovadas](../development-control/PROJECT_REQUIREMENTS_APPROVED_DECISIONS.md) · [Matriz de aceite da Etapa 04](../development-control/PROJECT_REQUIREMENTS_ACCEPTANCE_CRITERIA.md)

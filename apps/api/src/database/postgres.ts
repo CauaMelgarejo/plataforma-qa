@@ -6,6 +6,7 @@ export function createPostgresClient(connectionString: string): PrismaClient {
     connectionString,
     connectionTimeoutMillis: 3_000,
     statement_timeout: 3_000,
+    options: '-c timezone=UTC',
     max: 2,
   });
 

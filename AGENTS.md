@@ -1,2 +1,11 @@
 # Instruções obrigatórias aos agentes
-Leia README, SCOPE, DECISIONS, regras do módulo, permissões, métricas e critérios de aceite antes de alterar código. Não iniciar implementação sem aprovação documental. Identifique demanda, analise impacto e dependências, apresente plano, implemente apenas escopo autorizado, execute testes e revisão, atualize documentação e entregue evidências e pendências. Não invente regras, não altere contratos sem análise, não modifique banco sem migrations, não remova funções para simplificar, não sobrescreva alterações existentes, não use mocks como solução final, não ignore testes falhos. Se houver lacuna que afete comportamento, pare a parte afetada e solicite decisão. Preserve histórico, autorização no backend e padrões visuais. Não publicar sem autorização e homologação. Não expor segredos. Registre decisões e riscos; não declare sucesso sem evidência.
+
+Implemente apenas o escopo autorizado. Antes de editar, consulte os documentos pertinentes à tarefa, incluindo regras, permissões, métricas e critérios afetados. Use busca direcionada, reaproveite análises válidas e referencie requisitos e decisões pelos identificadores. Apresente novo plano quando o trabalho o exigir. Resolva lacunas de comportamento antes de prosseguir na parte afetada. Use agentes especializados quando agregarem valor.
+
+## Validação por impacto e risco
+
+A partir da Etapa 04, identifique os arquivos, funcionalidades, dependências diretas e indiretas relevantes e o risco antes de alterar. Selecione e execute as verificações do [nível aplicável](docs/05-quality/TEST_STRATEGY.md#níveis-de-validação). Amplie a seleção após falhas, impactos novos ou risco que não possa ser delimitado. Execute a suíte completa e os quality gates no Nível 4.
+
+Para uma alteração comum, registre no controle existente a mudança, arquivos, testes selecionados, resultados reais, riscos ou pendências e próxima atividade. Resuma os logs e preserve detalhes locais quando necessário. Reserve relatórios completos para encerramento de etapa ou incidente relevante.
+
+Preserve regras, critérios de aceite, testes históricos, alterações existentes, controles de segurança, autorização no backend e padrões visuais. Analise mudanças de contrato, use migrations para alterar o banco e proteja segredos. Preserve a funcionalidade aprovada e restrinja mocks às verificações em que são apropriados. Registre falhas e verificações não executadas. Exija evidências para encerrar critérios e homologação e autorização para publicar.

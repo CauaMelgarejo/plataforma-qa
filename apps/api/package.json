@@ -11,6 +11,8 @@
     "test": "vitest run --exclude \"**/*.integration.test.ts\"",
     "test:integration": "vitest run src/api.integration.test.ts",
     "test:postgres": "vitest run src/database/postgres.integration.test.ts",
+    "test:identity-schema": "vitest run src/database/identity-schema.integration.test.ts",
+    "auth:bootstrap-admin": "node dist/administration/bootstrap.js",
     "openapi:export": "node dist/export-openapi.js"
   },
   "dependencies": {
