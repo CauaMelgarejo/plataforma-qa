@@ -52,3 +52,9 @@ Questões antigas sobre assinatura, autoridade concedente, delegação, revogaç
 ## Etapa 05.1 — evidências futuras
 
 O recorte de CASE está consolidado e aguarda aceite. A cobertura validada, a captura imutável de dados do cenário e a guarda de execução continuam dependentes de EXEC. A verificação assistiva real e o desempenho no gate Nível 4 mantêm os marcos anteriores. [Entrega](STAGE_05_TEST_CASES_PLAN.md#entrega-local-do-lote-051)
+
+## Bloqueio de migração para dois perfis
+
+O complemento aprovou a atribuição nominal para exceções e Visualizador como perfil inicial por convite, salvo atribuição expressa de QA por usuário autorizado. A consulta nominal em modo somente leitura confirmou 19 contas fictícias pendentes. Uma tem QA + DEV, uma não tem perfil e possui ALLOW de convites e 17 não têm perfil nem exceção. A proposta foi apresentada ao responsável. A confirmação dos destinos e das desativações sugeridas precede o corte transacional. [Inventário e diferenças](DECISION_LOG.md#pré-condição-de-migração)
+
+**Resolução local em 08/12/2026.** As 19 contas fictícias foram desativadas conforme autorização. O bloqueio local foi resolvido e a demonstração passou para a política aprovada. A análise de exceções de eventuais outras bases e as pendências operacionais permanecem fora deste corte. [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)

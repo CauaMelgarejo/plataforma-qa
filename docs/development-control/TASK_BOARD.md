@@ -102,3 +102,25 @@ Os lotes funcionais foram suspensos no estado parcial existente. A revisão atua
 - [x] Aprovar e autorizar especificamente a fatia 05.1 de CASE. [Aceite do escopo](APPROVALS.md#autorização-da-etapa-051--case--04122026)
 - [x] Implementar os dados, RBAC, operações REST, histórico, rastreabilidade e interface da fatia. [Consolidação](STAGE_05_TEST_CASES_PLAN.md#consolidação-autorizada--etapa-051)
 - [ ] Registrar o aceite humano do lote CASE.
+- [x] Refinar a interface e registrar capturas comparáveis do lote 05.1.
+- [x] Registrar a substituição da política e inspecionar, em leitura, a base sintética.
+- [x] Desativar as 19 contas autorizadas, migrar a demonstração e verificar convite com os dois perfis. [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+- [x] Registrar a aprovação técnica da simplificação para QA e Visualizador. [Aprovação](APPROVALS.md#aprovação-técnica-da-simplificação--08122026)
+- [x] Ajustar a distribuição da tabela de usuários e conferir os dois temas. [Verificação pontual](TEST_RESULTS.md#ajuste-da-tabela-de-usuários--08122026)
+- [x] Registrar o aceite visual da administração de usuários e encerrar a simplificação e o refinamento com as ressalvas preservadas. [Encerramento](APPROVALS.md#aceite-visual-e-encerramento--08122026)
+- [x] Consolidar o planejamento da Central de Testes integrada. [Proposta](STAGE_05_TEST_CASES_PLAN.md#central-de-testes-integrada--proposta)
+- [x] Registrar a autorização e as decisões do lote 05.2. [Autorização](STAGE_05_TEST_CASES_PLAN.md#autorização-do-lote-052--08122026)
+- [x] Implementar e validar a Central de Testes no recorte 05.2. [Resultados](TEST_RESULTS.md#central-de-testes--lote-052)
+- [ ] Registrar o aceite humano do lote 05.2.
+- [x] Inspecionar a interface atual e apresentar a direção visual em protótipo separado.
+- [x] Adaptar e verificar o protótipo com a linguagem visual ELOOM.
+- [x] Registrar a aprovação visual do protótipo ELOOM.
+- [x] Consolidar o Design System, aplicar o padrão às telas existentes e executar a regressão de encerramento. [Resultados](TEST_RESULTS.md#reformulação-global-eloom--08122026)
+- [x] Aplicar o layout aprovado às sete telas de projeto e disponibilizar a aplicação local para validação. [Aceite](APPROVALS.md#aceite-do-layout-de-projeto--08122026)
+- [x] Registrar o aceite visual do layout aplicado e da remoção do contorno dos títulos na navegação pela sidebar. [Aceite](APPROVALS.md#aceite-do-layout-de-projeto--08122026)
+- [x] Registrar a autorização de implementação do lote 05.3 e a regra dos cenários obrigatórios. [Autorização](APPROVALS.md#autorização-do-lote-053--08122026)
+- [x] Entregar e verificar o Runner, o histórico e os indicadores no ambiente local. [Entrega](TEST_RESULTS.md#test-runner-e-execução-manual--lote-053)
+- [ ] Registrar o aceite humano do lote 05.3.
+- [x] Validar o protótipo integrado e registrar a aprovação do fluxo. [Aprovação](APPROVALS.md#aprovação-do-fluxo-integrado-da-central--08122026)
+- [x] Integrar criação contextual, editor CASE, Runner e Resultados no recorte de 05.3. [Verificações](TEST_RESULTS.md#central-de-testes--fluxo-integrado)
+- [ ] Registrar o aceite humano da implementação do fluxo integrado.

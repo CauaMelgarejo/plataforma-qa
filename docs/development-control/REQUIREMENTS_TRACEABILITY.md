@@ -35,6 +35,8 @@ Decisão humana de 03/12/2026. Etapa concluída e aprovada com ressalvas. A evid
 
 O responsável aprovou a etapa com ressalvas em 04/12/2026. Reconheceu seis critérios verificados e os 86 testes aprovados na última execução registrada, dos quais 56 são regressões da fundação. O aceite humano da ressalva preserva CA-DS-05 como parcialmente verificado. A [matriz técnica](DESIGN_SYSTEM_ACCESSIBILITY_REPORT.md#matriz-dos-sete-critérios) e o [relatório de implementação](DESIGN_SYSTEM_IMPLEMENTATION_REPORT.md) preservam as evidências anteriores. O aceite funcional dos módulos segue na [matriz oficial](../05-quality/TRACEABILITY.md).
 
+A regressão ELOOM de 08/12/2026 atualiza as evidências de navegador, contraste automatizado e referências visuais do catálogo. CA-DS-05 permanece parcialmente verificado e o roteiro assistivo continua obrigatório. [Resultados](TEST_RESULTS.md#reformulação-global-eloom--08122026)
+
 | Origem | Componente ou entrega | Tarefa | Critério | Situação técnica e evidência |
 |---|---|---|---|---|
 | UX identidade, tema e tokens | Tokens, tema e densidade | TASK-DS-01 | CA-DS-01 | Verificado. Identidade, estados e temas. |
@@ -121,3 +123,32 @@ O aceite humano da Etapa 04 preserva as 19 classificações técnicas parciais. 
 | CA-PRJ-01 | Consulta histórica e bloqueio de mutação de CASE em projeto arquivado. | Bloqueio de iniciar execução em EXEC. |
 
 [Resultados da Etapa 05.1](TEST_RESULTS.md#etapa-051--case)
+
+## Rastreabilidade da política de dois perfis
+
+As matrizes históricas mantêm a classificação registrada. A política de 08/12/2026 muda as expectativas de autorização abaixo. A simplificação e o refinamento foram encerrados com aprovação técnica e visual, preservando as ressalvas. [Aceite humano](APPROVALS.md#aceite-visual-e-encerramento--08122026)
+
+| Critérios afetados | Expectativa vigente | Evidência da regressão local |
+| --- | --- | --- |
+| CA-SEC-09/10 e CA-SEC-12 a 15 | QA emite convites, perfil padrão Visualizador, escolha explícita de QA, perfil único e guarda do último QA | Alteração de perfil na mesma sessão, convites e teste concorrente no PostgreSQL |
+| CA-ACL-01 e CA-PRJ-04/07/08 | Consulta global dos dois perfis, mutações por QA e vínculos organizacionais com integridade por projeto | Projetos, requisitos, recuperação administrativa e sidebar em Chromium |
+| CA-CASE-01 | QA gerencia e aprova, Visualizador consulta, relações e IDs continuam vinculados ao projeto correto | CASE, cobertura e separação de recursos entre projetos |
+
+[Regras vigentes](../02-business/PERMISSIONS.md) · [Resultados locais](TEST_RESULTS.md#simplificação-para-dois-perfis)
+
+## Central de Testes — lote 05.2
+
+| Critério | Evidência no recorte Definir |
+| --- | --- |
+| CA-LIB-01 | Lista CASE, filtros, seleção, reutilização entre planos e suítes e retorno ao contexto. A cópia independente entre projetos continua no backlog. |
+| CA-PLAN-01 | Item único por cenário e ciclo; hierarquia de até dez níveis; bloqueio em Concluído; reabertura justificada e auditada; histórico de arquivo e retirada de vínculos. Itens já executados e encerramento com resultados reais dependem de EXEC. |
+| CA-ACL-01, CA-PRJ-01 e CA-REQ-01 | Visualizador lê e recebe 403 ao tentar gravar. IDs e referências de outro projeto são rejeitados. Requisitos permanecem associados ao CASE, com cobertura validada em N/D. Preservadas as classificações históricas dos critérios. |
+| CA-CASE-01 e CA-EXEC-01 | Editor e histórico CASE existentes continuam acessíveis. Snapshot, guardas e resultados de execução aguardam 05.3. |
+
+[Plano e decisões aprovadas](STAGE_05_TEST_CASES_PLAN.md#autorização-do-lote-052--08122026) · [Resultados](TEST_RESULTS.md#central-de-testes--lote-052)
+
+## Central de Testes — lote 05.3
+
+A evidência local de CA-EXEC-01, CA-TIME-01 e das integrações com CA-PLAN-01, CA-ACL-01, CA-PRJ-01 e CA-REQ-01 consta na matriz de entrega. O recorte de indicadores da Central antecipa fórmulas aprovadas para execução sem encerrar CA-MET-01. As classificações históricas continuam vigentes. [Matriz técnica e resultados](TEST_RESULTS.md#test-runner-e-execução-manual--lote-053)
+
+A adequação integrada acrescenta evidências para CA-CASE-01 e CA-PLAN-01 na criação e associação transacional. O relatório por suíte e plano reutiliza CA-EXEC-01 e as fórmulas vigentes, com cobertura validada calculada para o ciclo inteiro. [Resultados](TEST_RESULTS.md#central-de-testes--fluxo-integrado)

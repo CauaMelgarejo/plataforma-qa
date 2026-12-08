@@ -36,21 +36,15 @@ import { AuthService } from '../auth/auth.service';
 import {
   CreateTeamInput,
   PageQuery,
-  PermissionsResponse,
   ReasonInput,
-  ReplaceUserRolesInput,
-  RoleResponse,
-  RolesResponse,
+  ReplaceUserProfileInput,
   TeamMembersPageResponse,
   TeamQuery,
   TeamResponse,
   TeamsPageResponse,
   UpdateTeamInput,
   UpdateUserInput,
-  UpdateUserPermissionInput,
-  UserPermissionsResponse,
   UserQuery,
-  UserRolesResponse,
   UserSummaryResponse,
   UsersPageResponse,
   uuid,
@@ -195,59 +189,18 @@ export class UsersAdministrationController {
     }
   }
 
-  @Get(':userId/roles')
-  @ApiCookieAuth('qa_session')
-  @ApiOperation({ operationId: 'getUserRoles' })
-  @ApiResource('userId', 'uuid')
-  @ApiOkResponse({ type: UserRolesResponse })
-  roles(@Req() request: Request, @Param('userId') userId: string) {
-    return this.administration.getUserRoles(request, asUuid(userId));
-  }
-
-  @Put(':userId/roles')
+  @Put(':userId/profile')
   @HttpCode(204)
-  @ApiOperation({ operationId: 'replaceUserRoles' })
+  @ApiOperation({ operationId: 'replaceUserProfile' })
   @ApiResource('userId', 'uuid')
   @ApiMutation()
   @ApiNoContentResponse()
-  async replaceRoles(
+  async replaceProfile(
     @Req() request: Request,
     @Param('userId') userId: string,
-    @Body() input: ReplaceUserRolesInput,
+    @Body() input: ReplaceUserProfileInput,
   ) {
-    await this.administration.replaceRoles(request, asUuid(userId), input);
-  }
-
-  @Get(':userId/permissions')
-  @ApiCookieAuth('qa_session')
-  @ApiOperation({ operationId: 'getUserPermissions' })
-  @ApiResource('userId', 'uuid')
-  @ApiOkResponse({ type: UserPermissionsResponse })
-  permissions(@Req() request: Request, @Param('userId') userId: string) {
-    return this.administration.getUserPermissions(request, asUuid(userId));
-  }
-
-  @Put(':userId/permissions/:permissionCode')
-  @HttpCode(204)
-  @ApiOperation({ operationId: 'updateUserPermission' })
-  @ApiResource('userId', 'uuid')
-  @ApiParam({ name: 'permissionCode', type: String })
-  @ApiMutation()
-  @ApiNoContentResponse()
-  async updatePermission(
-    @Req() request: Request,
-    @Param('userId') userId: string,
-    @Param('permissionCode') code: string,
-    @Body() input: UpdateUserPermissionInput,
-  ) {
-    if (!/^admin\.[a-z.-]{3,64}$/.test(code))
-      throw new UnprocessableEntityException();
-    await this.administration.updatePermission(
-      request,
-      asUuid(userId),
-      code,
-      input,
-    );
+    await this.administration.replaceProfile(request, asUuid(userId), input);
   }
 }
 
@@ -363,42 +316,5 @@ export class TeamsAdministrationController {
       asUuid(userId),
       false,
     );
-  }
-}
-
-@Controller({ path: 'roles', version: '1' })
-@ApiAdministration('Roles')
-export class RolesAdministrationController {
-  constructor(private readonly administration: AdministrationService) {}
-
-  @Get()
-  @ApiCookieAuth('qa_session')
-  @ApiOperation({ operationId: 'listRoles' })
-  @ApiOkResponse({ type: RolesResponse })
-  list(@Req() request: Request) {
-    return this.administration.listRoles(request);
-  }
-
-  @Get(':roleCode')
-  @ApiCookieAuth('qa_session')
-  @ApiOperation({ operationId: 'getRole' })
-  @ApiResource('roleCode')
-  @ApiOkResponse({ type: RoleResponse })
-  get(@Req() request: Request, @Param('roleCode') roleCode: string) {
-    return this.administration.getRole(request, roleCode);
-  }
-}
-
-@Controller({ path: 'permissions', version: '1' })
-@ApiAdministration('Permissions')
-export class PermissionsAdministrationController {
-  constructor(private readonly administration: AdministrationService) {}
-
-  @Get()
-  @ApiCookieAuth('qa_session')
-  @ApiOperation({ operationId: 'listPermissions' })
-  @ApiOkResponse({ type: PermissionsResponse })
-  list(@Req() request: Request) {
-    return this.administration.listPermissions(request);
   }
 }

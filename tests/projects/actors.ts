@@ -113,16 +113,16 @@ export async function change<T>(
   return (await res.json()) as T;
 }
 
-export async function assignRoles(
+export async function setProfile(
   admin: Actor,
   target: Actor,
-  roleCodes: string[],
-  expectedRoleCodes: string[] = [],
+  role: 'QA' | 'VIS',
+  expectedRole: 'QA' | 'VIS' = 'VIS',
 ): Promise<void> {
   await assertStatus(
-    await mutate(admin, 'PUT', '/users/' + target.id + '/roles', {
-      roleCodes,
-      expectedRoleCodes,
+    await mutate(admin, 'PUT', '/users/' + target.id + '/profile', {
+      role,
+      expectedRole,
       reason: 'ROLE_CHANGE',
     }),
     204,

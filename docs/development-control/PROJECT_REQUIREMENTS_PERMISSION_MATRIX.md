@@ -1,5 +1,8 @@
 # Etapa 04 — Matriz granular e autorização contextual
 
+**Atualização de 08/12/2026.** QA atua globalmente e Visualizador consulta globalmente. A política por vínculo abaixo registra decisões anteriores da Etapa 04. [Política vigente](../02-business/PERMISSIONS.md) · [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+
+
 **Estado:** perfis e ações aprovados seguem DEC-PRJ-07 a DEC-PRJ-13 e a matriz complementar da seção 14 da autorização, confirmada em RT-PRJ-05. A definição de gestor efetivo da seção 15 está aprovada. Ações próprias sem atribuição explícita continuam negadas por padrão até deliberação. [Decisões consolidadas](PROJECT_REQUIREMENTS_APPROVED_DECISIONS.md) · [Matriz oficial](../02-business/PERMISSIONS.md)
 
 ## Matriz por ação

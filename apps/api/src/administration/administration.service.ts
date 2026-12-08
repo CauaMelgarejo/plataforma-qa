@@ -16,21 +16,18 @@ import { IdentityDatabase } from '../database/identity-database';
 import { Prisma } from '../database/generated/client.js';
 import { preventDeactivatingProjectOwner } from '../projects/project-authorization.service';
 import {
-  type Authorization,
   hasGlobalCapability,
-  isIndividuallyGrantable,
   loadAuthorization,
   lockAdministration,
-  requireEffectiveAdministrator,
+  requireActiveQa,
 } from './authorization';
 import {
   type CreateTeamInput,
   type PageQuery,
   type ReasonInput,
-  type ReplaceUserRolesInput,
+  type ReplaceUserProfileInput,
   type TeamQuery,
   type UpdateTeamInput,
-  type UpdateUserPermissionInput,
   type UserQuery,
   uuid,
 } from './administration.dto';
@@ -41,6 +38,17 @@ const usersProjection = {
   displayName: true,
   disabledAt: true,
   createdAt: true,
+  functionalRole: true,
+  memberships: {
+    where: { removedAt: null },
+    select: { team: { select: { id: true, name: true } } },
+    orderBy: { team: { name: 'asc' } },
+  },
+  projectMemberUserRows: {
+    where: { endedAt: null },
+    select: { project: { select: { id: true, name: true } } },
+    orderBy: { project: { name: 'asc' } },
+  },
 } as const;
 
 const teamsProjection = {
@@ -56,13 +64,20 @@ type TeamRow = Prisma.TeamGetPayload<{ select: typeof teamsProjection }>;
 type AdminContext = {
   tx: Prisma.TransactionClient;
   actorId: string;
-  authorization: Authorization;
 };
 type AuditFields = Omit<Parameters<typeof writeIdentityAudit>[1], 'actorId'>;
 
-function toUserSummary(row: UserRow) {
+function toUserSummary({
+  functionalRole,
+  memberships,
+  projectMemberUserRows,
+  ...row
+}: UserRow) {
   return {
     ...row,
+    role: functionalRole,
+    teams: memberships.map(({ team }) => team),
+    projects: projectMemberUserRows.map(({ project }) => project),
     status: row.disabledAt ? ('INACTIVE' as const) : ('ACTIVE' as const),
   };
 }
@@ -98,13 +113,6 @@ function toPage<Row, Item>(
         ? makeCursor(identify(lastPageRow))
         : null,
   };
-}
-
-function sameSet(left: readonly string[], right: readonly string[]): boolean {
-  const values = new Set(left);
-  return (
-    values.size === right.length && right.every((value) => values.has(value))
-  );
 }
 
 async function audit({ tx, actorId }: AdminContext, fields: AuditFields) {
@@ -169,7 +177,6 @@ export class AdministrationService {
           return operation({
             tx,
             actorId: session.userId,
-            authorization,
           });
         },
         { isolationLevel: mutation ? 'ReadCommitted' : 'RepeatableRead' },
@@ -279,7 +286,7 @@ export class AdministrationService {
           where: { userId: id, state: 'PENDING' },
           data: { state: 'REVOKED', closedAt: now },
         });
-        await requireEffectiveAdministrator(tx);
+        await requireActiveQa(tx);
       }
       await audit(context, {
         action: deactivate
@@ -537,259 +544,30 @@ export class AdministrationService {
     );
   }
 
-  listRoles(request: Request) {
-    return this.perform(request, 'admin.roles.read', false, async ({ tx }) => {
-      const roles = await tx.role.findMany({
-        include: { permissions: { include: { permission: true } } },
-        orderBy: { code: 'asc' },
-      });
-      return {
-        items: roles.map((role) => ({
-          code: role.code,
-          label: role.label,
-          permissionCodes: role.permissions
-            .map((item) => item.permission.code)
-            .sort(),
-        })),
-      };
-    });
-  }
-
-  getRole(request: Request, roleCode: string) {
-    return this.perform(request, 'admin.roles.read', false, async ({ tx }) => {
-      const validRoles = ['ADM', 'LQA', 'QA', 'DEV', 'LD', 'VIS'] as const;
-      const selectedCode = validRoles.find((code) => code === roleCode);
-      if (!selectedCode) throw new NotFoundException();
-      const role = await tx.role.findUnique({
-        where: { code: selectedCode },
-        include: { permissions: { include: { permission: true } } },
-      });
-      if (!role) throw new NotFoundException();
-      return {
-        code: role.code,
-        label: role.label,
-        permissionCodes: role.permissions
-          .map((item) => item.permission.code)
-          .sort(),
-      };
-    });
-  }
-
-  listPermissions(request: Request) {
+  replaceProfile(request: Request, id: string, input: ReplaceUserProfileInput) {
     return this.perform(
       request,
-      'admin.permissions.read',
-      false,
-      async ({ tx }) => {
-        const permissions = await tx.permission.findMany({
-          select: { code: true, resource: true, operation: true },
-          orderBy: { code: 'asc' },
-        });
-        return {
-          items: permissions.map((permission) => ({
-            ...permission,
-            scope: 'GLOBAL' as const,
-            individuallyGrantable: isIndividuallyGrantable(permission.code),
-          })),
-        };
-      },
-    );
-  }
-
-  getUserRoles(request: Request, id: string) {
-    return this.perform(
-      request,
-      'admin.user-roles.read',
-      false,
-      async ({ tx }) => {
-        await needUser(tx, id);
-        const roles = await tx.userRole.findMany({
-          where: { userId: id, revokedAt: null },
-          select: { role: { select: { code: true } } },
-        });
-        return { roleCodes: roles.map((item) => item.role.code).sort() };
-      },
-    );
-  }
-
-  replaceRoles(request: Request, id: string, input: ReplaceUserRolesInput) {
-    return this.perform(
-      request,
-      'admin.user-roles.update',
+      'admin.users.profile.update',
       true,
       async (context) => {
-        const { tx, actorId, authorization } = context;
-        await needUser(tx, id);
-        const current = await tx.userRole.findMany({
-          where: { userId: id, revokedAt: null },
-          include: { role: true },
-        });
-        const previousCodes = current.map((item) => item.role.code).sort();
-        if (!sameSet(previousCodes, input.expectedRoleCodes))
+        const { tx } = context;
+        const { functionalRole } = await needUser(tx, id);
+        if (functionalRole !== input.expectedRole)
           throw new ConflictException();
-        if (sameSet(previousCodes, input.roleCodes)) return;
-        const added = input.roleCodes.filter(
-          (code) => !previousCodes.includes(code),
-        );
-        if (id === actorId && added.length) throw new ForbiddenException();
-        const roles = await tx.role.findMany({
-          where: { code: { in: added } },
-          include: { permissions: { include: { permission: true } } },
+        if (functionalRole === input.role) return;
+        await tx.user.update({
+          where: { id },
+          data: { functionalRole: input.role },
         });
-        if (roles.length !== added.length)
-          throw new UnprocessableEntityException();
-        if (
-          roles.some((role) =>
-            role.permissions.some(
-              (entry) =>
-                !hasGlobalCapability(authorization, entry.permission.code),
-            ),
-          )
-        )
-          throw new ForbiddenException();
-
-        const now = await databaseClock(tx);
-        for (const item of current) {
-          if (!input.roleCodes.includes(item.role.code)) {
-            await tx.userRole.update({
-              where: { userId_roleId: { userId: id, roleId: item.roleId } },
-              data: { revokedAt: now, revokedById: actorId },
-            });
-          }
-        }
-        for (const role of roles) {
-          await tx.userRole.upsert({
-            where: { userId_roleId: { userId: id, roleId: role.id } },
-            create: {
-              userId: id,
-              roleId: role.id,
-              grantedAt: now,
-              grantedById: actorId,
-            },
-            update: {
-              grantedAt: now,
-              grantedById: actorId,
-              revokedAt: null,
-              revokedById: null,
-            },
-          });
-        }
-        await requireEffectiveAdministrator(tx);
+        await requireActiveQa(tx);
         await audit(context, {
-          action: 'identity.authorization.user_roles_changed',
+          action: 'identity.authorization.user_role_changed',
+          subjectUserId: id,
           resourceKind: 'user',
           resourceId: id,
-          subjectUserId: id,
           metadata: {
-            reason: input.reason,
-            before: previousCodes,
-            after: [...input.roleCodes].sort(),
-          },
-        });
-      },
-    );
-  }
-
-  getUserPermissions(request: Request, id: string) {
-    return this.perform(
-      request,
-      'admin.user-permissions.read',
-      false,
-      async ({ tx }) => {
-        await needUser(tx, id);
-        const values = await tx.userPermission.findMany({
-          where: { userId: id, revokedAt: null },
-          select: { effect: true, permission: { select: { code: true } } },
-          orderBy: { permission: { code: 'asc' } },
-        });
-        return {
-          items: values.map((value) => ({
-            effect: value.effect,
-            permissionCode: value.permission.code,
-          })),
-        };
-      },
-    );
-  }
-
-  updatePermission(
-    request: Request,
-    id: string,
-    permissionCode: string,
-    input: UpdateUserPermissionInput,
-  ) {
-    return this.perform(
-      request,
-      'admin.user-permissions.update',
-      true,
-      async (context) => {
-        const { tx, actorId, authorization } = context;
-        await needUser(tx, id);
-        const permission = await tx.permission.findUnique({
-          where: { code: permissionCode },
-          select: { id: true, code: true },
-        });
-        if (!permission) throw new NotFoundException();
-        const where = {
-          userId_permissionId: { userId: id, permissionId: permission.id },
-        };
-        const previous = await tx.userPermission.findUnique({ where });
-        const before =
-          !previous || previous.revokedAt ? 'NONE' : previous.effect;
-        if (before !== input.expectedEffect) throw new ConflictException();
-        if (before === input.effect) return;
-        if (
-          input.effect === 'ALLOW' &&
-          !isIndividuallyGrantable(permissionCode)
-        ) {
-          throw new ForbiddenException();
-        }
-        const mayIncrease =
-          input.effect === 'ALLOW' ||
-          (before === 'DENY' && input.effect === 'NONE');
-        if (
-          mayIncrease &&
-          (id === actorId ||
-            !hasGlobalCapability(authorization, permissionCode))
-        ) {
-          throw new ForbiddenException();
-        }
-
-        const now = await databaseClock(tx);
-        if (input.effect === 'NONE') {
-          await tx.userPermission.update({
-            where,
-            data: { revokedAt: now, revokedById: actorId },
-          });
-        } else {
-          await tx.userPermission.upsert({
-            where,
-            create: {
-              userId: id,
-              permissionId: permission.id,
-              setAt: now,
-              setById: actorId,
-              effect: input.effect,
-            },
-            update: {
-              setAt: now,
-              setById: actorId,
-              effect: input.effect,
-              revokedAt: null,
-              revokedById: null,
-            },
-          });
-        }
-        await requireEffectiveAdministrator(tx);
-        await audit(context, {
-          action: 'identity.authorization.user_permission_changed',
-          resourceKind: 'user',
-          resourceId: id,
-          subjectUserId: id,
-          metadata: {
-            permissionCode,
-            before,
-            after: input.effect,
+            before: functionalRole,
+            after: input.role,
             reason: input.reason,
           },
         });

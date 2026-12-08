@@ -197,14 +197,19 @@ export function Icon({
 
 export function Link({
   current,
+  appearance,
   className = '',
   ...props
-}: ComponentPropsWithRef<'a'> & { current?: boolean }) {
+}: ComponentPropsWithRef<'a'> & {
+  current?: boolean;
+  appearance?: 'primary' | 'secondary';
+}) {
   return (
     <a
       {...props}
       aria-current={current ? 'page' : props['aria-current']}
-      className={`ds-link ${className}`}
+      className={`${appearance ? 'ds-btn' : 'ds-link'} ${className}`}
+      data-variant={appearance}
     />
   );
 }

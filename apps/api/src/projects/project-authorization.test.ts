@@ -1,70 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { essentialAdministrationCodes } from '../administration/authorization';
-import type { RoleCode } from '../database/generated/client.js';
 import {
   calculateProjectCapabilities,
   canCreateProject,
-  canRecoverProject,
 } from './project-authorization.service';
 
-describe('autorização de projeto por perfil e vínculo', () => {
-  it('limita o alcance sem vínculo a ADM', () => {
-    expect(calculateProjectCapabilities(['ADM'], false)).toContain(
-      'prj.update',
+describe('autorização funcional global', () => {
+  it('concede consulta e mutações conhecidas a QA', () => {
+    const permissions = calculateProjectCapabilities('QA');
+    expect(permissions).toEqual(
+      expect.arrayContaining([
+        'prj.read',
+        'prj.update',
+        'prj.recover',
+        'prj.members.managers.update',
+        'prj.modules.create',
+        'prj.requirements.update',
+        'case.edit',
+        'case.settings.manage',
+      ]),
     );
-    for (const role of ['LQA', 'QA', 'LD', 'DEV', 'VIS'] as const) {
-      expect(calculateProjectCapabilities([role], false)).toEqual([]);
-    }
-    expect(calculateProjectCapabilities([], true)).toEqual([]);
+    expect(permissions).not.toContain('prj.permissions.manage');
   });
 
-  it.each<{ role: RoleCode; canEdit: boolean; canManage: boolean }>([
-    { role: 'ADM', canEdit: true, canManage: true },
-    { role: 'LQA', canEdit: true, canManage: true },
-    { role: 'QA', canEdit: true, canManage: false },
-    { role: 'LD', canEdit: true, canManage: true },
-    { role: 'DEV', canEdit: false, canManage: false },
-    { role: 'VIS', canEdit: false, canManage: false },
-  ])(
-    'mantém o recorte de $role em projeto visível',
-    ({ role, canEdit, canManage }) => {
-      const capabilities = calculateProjectCapabilities([role], true);
-      expect(capabilities).toContain('prj.read');
-      expect(capabilities.includes('prj.requirements.update')).toBe(canEdit);
-      expect(capabilities.includes('prj.members.managers.update')).toBe(
-        canManage,
-      );
-      expect(capabilities).not.toContain('prj.permissions.manage');
-      expect(capabilities).not.toContain('prj.recover');
-    },
-  );
-
-  it('une ações de perfis vigentes e retira o alcance após encerrar o vínculo', () => {
-    expect(calculateProjectCapabilities(['DEV', 'QA'], true)).toContain(
-      'prj.requirements.create',
-    );
-    expect(calculateProjectCapabilities(['DEV', 'QA'], false)).toEqual([]);
+  it('limita Visualizador às operações de consulta funcional', () => {
+    expect(calculateProjectCapabilities('VIS')).toEqual([
+      'case.read',
+      'prj.read',
+      'prj.requirements.history.read',
+      'prj.requirements.read',
+      'prj.traceability.read',
+    ]);
+    expect(calculateProjectCapabilities(null)).toEqual([]);
   });
 
-  it('limita a criação global a ADM e QA Lead', () => {
-    for (const role of ['ADM', 'LQA'] as const)
-      expect(canCreateProject({ roleCodes: [role], capabilities: [] })).toBe(
-        true,
-      );
-    expect(
-      canCreateProject({ roleCodes: ['QA', 'LD'], capabilities: [] }),
-    ).toBe(false);
-  });
-
-  it('exige o predicado de ADM efetivo na recuperação', () => {
-    const capabilities = [...essentialAdministrationCodes];
-    expect(canRecoverProject({ roleCodes: ['ADM'], capabilities })).toBe(true);
-    expect(
-      canRecoverProject({
-        roleCodes: ['ADM'],
-        capabilities: capabilities.slice(1),
-      }),
-    ).toBe(false);
-    expect(canRecoverProject({ roleCodes: ['LQA'], capabilities })).toBe(false);
+  it.each(['QA', 'VIS', null] as const)('decide criação para %s', (role) => {
+    const access = { role, capabilities: [] };
+    expect(canCreateProject(access)).toBe(role === 'QA');
   });
 });

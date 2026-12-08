@@ -11,6 +11,7 @@ import { databaseClock, writeIdentityAudit } from '../auth/identity-audit.js';
 import { Prisma } from '../database/generated/client.js';
 import type { Project, ProjectModule } from '../database/generated/client.js';
 import {
+  calculateProjectCapabilities,
   canCreateProject,
   projectAuditScope,
   ProjectAuthorizationService,
@@ -311,12 +312,8 @@ export class ProjectDomainService {
         const scope = boundary(['projects', actorId, state, search]);
         const cursor = parseCursor(query.cursor, scope);
         const limit = limitFor(query.limit);
-        const administrator = authorization.roleCodes.includes('ADM');
         const filters: Prisma.ProjectWhereInput = {
           archivedAt: state === 'ARCHIVED' ? { not: null } : null,
-          ...(administrator
-            ? {}
-            : { members: { some: { userId: actorId, endedAt: null } } }),
           ...(search
             ? {
                 AND: [
@@ -338,14 +335,13 @@ export class ProjectDomainService {
               }
             : {}),
         };
-        const rows =
-          authorization.roleCodes.length === 0
-            ? []
-            : await tx.project.findMany({
-                where: filters,
-                orderBy: [{ nameKey: 'asc' }, { id: 'asc' }],
-                take: limit + 1,
-              });
+        const rows = !authorization.role
+          ? []
+          : await tx.project.findMany({
+              where: filters,
+              orderBy: [{ nameKey: 'asc' }, { id: 'asc' }],
+              take: limit + 1,
+            });
         return {
           ...pageOf(
             rows,
@@ -443,11 +439,7 @@ export class ProjectDomainService {
               isManager: true,
             },
           });
-          const capabilities = await this.auth.evaluate(
-            tx,
-            project.id,
-            actorId,
-          );
+          const capabilities = calculateProjectCapabilities(authorization.role);
           const linkedUsers = [actorId];
           if (actorId !== input.primaryOwnerId) {
             if (!capabilities.includes('prj.members.manage'))
@@ -524,9 +516,16 @@ export class ProjectDomainService {
       projectId,
       'prj.archive',
       'archive',
-      async ({ tx, actorId, project, caps, authorization }) => {
+      async ({ tx, actorId, project, caps }) => {
         assertRevision(project.revision, input.expectedRevision);
         if (project.archivedAt) return projectView(project, caps);
+        if (
+          await tx.testExecution.findFirst({
+            where: { projectId, state: { in: ['RUNNING', 'PAUSED'] } },
+            select: { id: true },
+          })
+        )
+          throw new ConflictException();
         const saved = await tx.project.update({
           where: { id: project.id },
           data: {
@@ -536,7 +535,7 @@ export class ProjectDomainService {
           },
         });
         await audit(tx, actorId, 'project.archived', 'project', project.id, {
-          scope: projectAuditScope(authorization),
+          scope: projectAuditScope(),
         });
         return projectView(saved, caps);
       },
@@ -554,7 +553,7 @@ export class ProjectDomainService {
         projectId,
         'prj.reactivate',
         'reactivate',
-        async ({ tx, actorId, project, caps, authorization }) => {
+        async ({ tx, actorId, project, caps }) => {
           assertRevision(project.revision, input.expectedRevision);
           if (!project.archivedAt) {
             if (input.primaryOwnerId !== undefined)
@@ -598,7 +597,7 @@ export class ProjectDomainService {
               {
                 previousOwnerId: project.primaryOwnerId,
                 newOwnerId: saved.primaryOwnerId,
-                scope: projectAuditScope(authorization),
+                scope: projectAuditScope(),
               },
             );
           }
@@ -608,7 +607,7 @@ export class ProjectDomainService {
             'project.reactivated',
             'project',
             project.id,
-            { scope: projectAuditScope(authorization) },
+            { scope: projectAuditScope() },
           );
           return projectView(saved, caps);
         },
@@ -670,7 +669,7 @@ export class ProjectDomainService {
       projectId,
       'prj.owner.transfer',
       'write',
-      async ({ tx, actorId, project, caps, authorization }) => {
+      async ({ tx, actorId, project, caps }) => {
         assertRevision(project.revision, input.expectedRevision);
         if (project.primaryOwnerId === input.primaryOwnerId)
           return projectView(project, caps);
@@ -693,7 +692,7 @@ export class ProjectDomainService {
           {
             previousOwnerId: project.primaryOwnerId,
             newOwnerId: saved.primaryOwnerId,
-            scope: projectAuditScope(authorization),
+            scope: projectAuditScope(),
           },
         );
         return projectView(saved, caps);

@@ -15,7 +15,10 @@ import {
 
 export function Login() {
   return (
-    <Shell title="Entrar">
+    <Shell
+      title="Entrar"
+      description="Use a conta da Plataforma QA para acessar seus projetos."
+    >
       <AuthCard>
         <Form
           submit="Entrar"

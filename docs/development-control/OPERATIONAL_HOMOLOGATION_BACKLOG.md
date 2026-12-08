@@ -22,3 +22,5 @@
 A base real deve permanecer modular, offline e versionada. A aquisição integral segue sem autorização. Bases fictícias destinam-se a desenvolvimento e testes. Uma API externa depende de aprovação específica. HOM-01 é obrigatório antes da utilização operacional. PEN-001 a PEN-005 continuam abertas e o CA-FUND-022 permanece aceito com ressalva histórica. [Estudo de alternativas](AUTH_SECURITY_PASSWORD_CORPUS_EVALUATION.md)
 
 A revisão do gate da Etapa 04 em 04/12/2026 manteve HOM-01 a HOM-14 abertos. O bloqueio GATE-PRJ-01 pertence ao gate local de desenvolvimento e não encerra nem substitui homologação de segurança. [Gate local](PROJECT_REQUIREMENTS_TECHNICAL_REVIEW.md#gate-inicial--autorização-definitiva-condicionada)
+
+HOM-12 inclui o reteste de desempenho de Projetos e Requisitos (`tests/projects/projects.perf.ts`) com o modelo QA e Visualizador. O cenário ficou fora dos 144 testes da simplificação. A evidência da Etapa 04 permanece histórica e o reteste segue aberto antes da homologação operacional do MVP 1.0. [Medição anterior](PROJECT_REQUIREMENTS_PERFORMANCE_REPORT.md) · [Reconciliação](TEST_RESULTS.md#conferência-para-o-aceite--08122026)

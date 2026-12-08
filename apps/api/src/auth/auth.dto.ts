@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
+import { functionalRoles } from '../administration/authorization';
 import { emailSchema } from './account-security';
 import { opaqueToken } from './auth-settings';
 
@@ -17,6 +18,13 @@ const invitationStates = [
 export class EmailInput {
   @ApiProperty({ format: 'email', maxLength: 254 }) email!: string;
   static schema = z.strictObject({ email: emailSchema });
+}
+export class IssueInvitationInput extends EmailInput {
+  @ApiPropertyOptional({ enum: functionalRoles, default: 'VIS' })
+  role?: (typeof functionalRoles)[number];
+  static override schema = EmailInput.schema.extend({
+    role: z.enum(functionalRoles).optional(),
+  });
 }
 export class LoginInput extends EmailInput {
   @ApiProperty({ format: 'password', writeOnly: true }) password!: string;
@@ -94,14 +102,13 @@ export class CurrentUserResponse {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'email' }) email!: string;
   @ApiProperty() displayName!: string;
-  @ApiProperty({
-    enum: ['ADM', 'LQA', 'QA', 'DEV', 'LD', 'VIS'],
-    isArray: true,
-  })
-  roleCodes!: string[];
+  @ApiProperty({ enum: functionalRoles, nullable: true })
+  role!: (typeof functionalRoles)[number] | null;
   @ApiProperty({ type: [String] }) capabilities!: string[];
 }
 export class InvitationResponse {
+  @ApiProperty({ enum: functionalRoles })
+  role!: (typeof functionalRoles)[number];
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'email' }) email!: string;
   @ApiProperty({ enum: invitationStates }) state!: string;

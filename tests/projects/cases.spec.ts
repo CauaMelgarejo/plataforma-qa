@@ -5,7 +5,7 @@ import {
   adminEmail,
   adminPassword,
   assertStatus,
-  assignRoles,
+  setProfile,
   change,
   createProject,
   mutate,
@@ -78,7 +78,7 @@ test('CASE revisa passos, valida aprovação e preserva conteúdo na troca de fo
     const project = await createProject(admin);
     const root = projectPath(project);
     const lead = await signInFixture(baseURL!, contexts, 14);
-    await assignRoles(admin, lead, ['LQA']);
+    await setProfile(admin, lead, 'QA');
     const membership = await addMember(admin, project, lead);
     expect(membership.userId).toBe(lead.id);
 
@@ -231,7 +231,7 @@ test('CASE revisa passos, valida aprovação e preserva conteúdo na troca de fo
   }
 });
 
-test('CASE isola projetos e aplica todos os perfis e a união de papéis', async ({
+test('CASE limita o recurso ao projeto correto e aplica QA e Visualizador', async ({
   baseURL,
 }) => {
   const contexts: APIRequestContext[] = [];
@@ -248,19 +248,18 @@ test('CASE isola projetos e aplica todos os perfis e a união de papéis', async
       201,
     );
     const path = pathOf(root, sample);
-    let revision = project.revision;
-    let qa: Actor | undefined;
-    let viewer: Actor | undefined;
-    for (const [index, role] of ['LQA', 'QA', 'LD', 'DEV', 'VIS'].entries()) {
-      const actor = await signInFixture(baseURL!, contexts, index + 15);
-      await assignRoles(admin, actor, [role]);
-      await assertStatus(await actor.client.get('/api/v1' + path), 404);
-      revision = (await addMember(admin, project, actor, revision))
-        .projectRevision;
+    const revision = project.revision;
+    const qa = await signInFixture(baseURL!, contexts, 15);
+    const viewer = await signInFixture(baseURL!, contexts, 16);
+    await setProfile(admin, qa, 'QA');
+    for (const [actor, canWrite] of [
+      [qa, true],
+      [viewer, false],
+    ] as const) {
       expect((await read<Scenario>(actor, path)).id).toBe(sample.id);
       await assertStatus(
         await mutate(actor, 'POST', root + '/cases', regular),
-        role === 'LQA' || role === 'QA' ? 201 : 403,
+        canWrite ? 201 : 403,
       );
       await assertStatus(
         await actor.client.get(
@@ -272,13 +271,9 @@ test('CASE isola projetos e aplica todos os perfis e a união de papéis', async
         await mutate(actor, 'PUT', root + '/cases/settings/complexities/13', {
           active: true,
         }),
-        role === 'LQA' ? 204 : 403,
+        canWrite ? 204 : 403,
       );
-      if (role === 'QA') qa = actor;
-      if (role === 'VIS') viewer = actor;
     }
-    if (!qa || !viewer) throw new Error('Contas de teste ausentes');
-    await assignRoles(admin, qa, ['QA', 'DEV'], ['QA']);
     await assertStatus(await mutate(qa, 'POST', root + '/cases', regular), 201);
     await assertStatus(
       await mutate(

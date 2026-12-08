@@ -9,25 +9,28 @@
 .ds-btn {
   --button-background: var(--ds-accent);
   --button-foreground: var(--ds-on-accent);
-  --button-border: var(--ds-accent);
+  --button-border: transparent;
   display: inline-flex;
-  min-block-size: 2.5rem;
+  min-block-size: var(--ds-control);
   max-inline-size: 100%;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
+  padding: 0.5rem 1.125rem;
   border: 1px solid var(--button-border);
-  border-radius: var(--ds-radius-md);
+  border-radius: var(--ds-radius-pill);
   background: var(--button-background);
   color: var(--button-foreground);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 650;
   line-height: 1.25rem;
+  text-decoration: none;
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
+  /* Apply theme foreground and background together to preserve contrast. */
+  transition: transform var(--ds-motion-lift) ease;
 }
 
 .ds-btn[data-size='sm'] {
@@ -43,11 +46,11 @@
 .ds-btn[data-variant='secondary'] {
   --button-background: var(--ds-surface);
   --button-foreground: var(--ds-foreground);
-  --button-border: var(--ds-border);
+  --button-border: var(--ds-line);
 }
 
 .ds-btn[data-variant='ghost'] {
-  --button-background: var(--ds-background);
+  --button-background: transparent;
   --button-foreground: var(--ds-foreground);
   --button-border: transparent;
 }
@@ -58,20 +61,25 @@
   --button-border: var(--ds-error);
 }
 
-.ds-btn:enabled:not([aria-disabled='true']):hover {
+.ds-btn:not(:disabled, [aria-disabled='true']):hover {
   background: color-mix(
     in srgb,
-    var(--button-foreground) 9%,
-    var(--button-background)
+    var(--button-foreground) 7%,
+    var(--button-background, transparent)
   );
+  transform: translateY(-1px);
 }
 
-.ds-btn:enabled:not([aria-disabled='true']):active {
-  background: color-mix(
-    in srgb,
-    var(--button-foreground) 15%,
-    var(--button-background)
-  );
+.ds-btn:not(:disabled, [aria-disabled='true']):active {
+  transform: translateY(0);
+}
+
+.ds-btn[data-variant='primary'] {
+  box-shadow: var(--ds-shadow-action);
+}
+
+.ds-btn[data-variant='primary']:not(:disabled, [aria-disabled='true']):hover {
+  background: var(--ds-accent-hover);
 }
 
 .ds-btn:disabled,
@@ -87,7 +95,7 @@
 .ds-input {
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: 2.5rem;
+  min-block-size: var(--ds-control);
   padding: 0.5625rem 0.75rem;
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-md);
@@ -123,12 +131,37 @@
 }
 
 .ds-select {
-  appearance: auto;
+  appearance: none;
+  padding-inline-end: 2rem;
+  background-image: url('/icons/select-chevron.svg');
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1rem;
+}
+
+@media (forced-colors: active) {
+  .ds-select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+.ds-input:focus-visible {
+  box-shadow: 0 0 0 4px var(--ds-ring);
+}
+
+.ds-input[type='search'] {
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-shade);
+}
+
+.ds-input[type='search']:focus-visible {
+  background: var(--ds-surface);
 }
 
 .ds-choice {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
   margin: 0;
   flex: none;
   vertical-align: middle;
@@ -168,13 +201,14 @@
 }
 
 .ds-badge {
+  background: var(--ds-shade);
+  color: var(--ds-muted);
   display: inline-flex;
   max-inline-size: 100%;
   align-items: center;
   gap: 0.375rem;
   padding: 0.1875rem 0.625rem;
-  border: 1px solid
-    color-mix(in srgb, var(--tone-text) 19%, var(--tone-surface));
+  border: 1px solid var(--ds-line);
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 650;
@@ -182,9 +216,46 @@
   overflow-wrap: anywhere;
 }
 
+.ds-badge[data-status] {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.ds-badge[data-status] .ds-status-dot {
+  color: var(--tone-text);
+}
+
+.ds-badge[data-status][data-tone='neutral'] .ds-status-dot {
+  color: var(--ds-muted);
+}
+
+.ds-badge[data-status][data-tone='success'] .ds-status-dot {
+  position: relative;
+}
+
+.ds-badge[data-status][data-tone='success'] .ds-status-dot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  content: '';
+  animation: ds-status-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ds-status-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
 .ds-status-dot {
-  inline-size: 0.4375rem;
-  block-size: 0.4375rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
   flex: none;
   border-radius: 50%;
   background: currentColor;
@@ -209,7 +280,7 @@
 
 .ds-link {
   border-radius: var(--ds-radius-sm);
-  color: var(--ds-accent);
+  color: var(--ds-link);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
@@ -224,7 +295,7 @@
   min-inline-size: 0;
   padding: 1.25rem;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-lg);
+  border-radius: var(--ds-radius-card);
   background: var(--ds-surface);
   color: var(--ds-foreground);
   overflow-wrap: anywhere;
@@ -292,13 +363,17 @@
   gap: 0.375rem;
   padding: 1rem;
   border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-lg);
+  border-radius: var(--ds-radius-card);
   background: var(--ds-surface);
   color: var(--ds-foreground);
   overflow-wrap: anywhere;
 }
 
 .ds-state > .ds-icon {
+  box-sizing: content-box;
+  padding: var(--ds-space-3);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-tint);
   margin-block-end: 0.125rem;
   color: var(--ds-muted);
 }
@@ -321,7 +396,7 @@
 }
 
 .ds-loading-state > .ds-spinner-mark {
-  color: var(--ds-accent);
+  color: var(--ds-link);
 }
 
 .ds-alert {
@@ -329,7 +404,7 @@
   border: 1px solid
     color-mix(in srgb, var(--tone-text) 24%, var(--tone-surface));
   border-inline-start: 3px solid var(--tone-text);
-  border-radius: var(--ds-radius-md);
+  border-radius: var(--ds-radius-pill);
   font-size: 0.875rem;
   line-height: 1.25rem;
   overflow-wrap: anywhere;
@@ -377,6 +452,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ds-status-dot::after {
+    animation: none !important;
+  }
+
+  .ds-btn:hover,
+  .ds-btn:active {
+    transform: none !important;
+  }
+
   .ds-skeleton,
   .ds-spinner-mark {
     animation: none;

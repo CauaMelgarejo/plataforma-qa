@@ -1,110 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type AuthorizationRecord,
-  essentialAdministrationCodes,
-  evaluateAuthorization,
-  hasEffectiveAdministrator,
-  hasGlobalCapability,
-} from './authorization';
+import { evaluateAuthorization, hasGlobalCapability } from './authorization';
 
-function admin(denied: readonly string[] = []): AuthorizationRecord {
-  return {
-    disabledAt: null,
-    roles: [
-      {
-        role: {
-          code: 'ADM',
-          permissions: essentialAdministrationCodes.map((code) => ({
-            permission: { code },
-          })),
-        },
-      },
-    ],
-    permissions: denied.map((code) => ({
-      effect: 'DENY',
-      permission: { code },
-    })),
-  };
-}
-
-describe('autorização administrativa', () => {
-  it('nega escopo de projeto e códigos não catalogados mesmo com registro', () => {
-    const account = admin();
-    account.roles[0]?.role.permissions.push({
-      permission: { code: 'qa.project.read' },
+describe('autorização administrativa por perfil único', () => {
+  it('autoriza somente operações administrativas reconhecidas para QA ativo', () => {
+    const access = evaluateAuthorization({
+      functionalRole: 'QA',
+      disabledAt: null,
     });
-    const authority = evaluateAuthorization(account);
-    expect(hasGlobalCapability(authority, 'admin.users.read')).toBe(true);
-    expect(
-      hasGlobalCapability(authority, 'admin.users.read', {
-        kind: 'project',
-        id: 'ficticio',
-      }),
-    ).toBe(false);
-    expect(hasGlobalCapability(authority, 'qa.project.read')).toBe(false);
-  });
-
-  it('prioriza DENY sobre múltiplos perfis e base individual', () => {
-    const account = admin(['admin.invitations.issue']);
-    for (const code of ['QA', 'LQA'] as const) {
-      account.roles.push({
-        role: {
-          code,
-          permissions: [{ permission: { code: 'admin.invitations.issue' } }],
-        },
-      });
+    expect(access.role).toBe('QA');
+    for (const code of [
+      'admin.users.read',
+      'admin.users.profile.update',
+      'admin.invitations.issue',
+      'admin.teams.create',
+    ]) {
+      expect(hasGlobalCapability(access, code)).toBe(true);
     }
-    account.permissions.push({
-      effect: 'ALLOW',
-      permission: { code: 'admin.invitations.issue' },
-    });
-    const authority = evaluateAuthorization(account);
-    expect(authority.roleCodes).toEqual(['ADM', 'LQA', 'QA']);
-    expect(hasGlobalCapability(authority, 'admin.invitations.issue')).toBe(
+    expect(hasGlobalCapability(access, 'admin.user-permissions.update')).toBe(
       false,
     );
+    expect(hasGlobalCapability(access, 'unregistered')).toBe(false);
+    expect(
+      hasGlobalCapability(access, 'admin.users.read', {
+        kind: 'project',
+        id: 'test',
+      }),
+    ).toBe(false);
   });
 
-  it('limita a concessão individual a convites e não atribui perfis', () => {
-    const authority = evaluateAuthorization({
-      disabledAt: null,
-      roles: [],
-      permissions: [
-        { effect: 'ALLOW', permission: { code: 'admin.invitations.issue' } },
-        { effect: 'ALLOW', permission: { code: 'admin.users.read' } },
-      ],
-    });
-    expect(authority).toEqual({
-      roleCodes: [],
-      capabilities: ['admin.invitations.issue'],
-    });
-  });
-
-  it('recusa autoridade de conta desativada e de conta ausente', () => {
-    const account = admin();
-    account.disabledAt = new Date(0);
-    expect(evaluateAuthorization(account)).toEqual({
-      roleCodes: [],
-      capabilities: [],
-    });
+  it('nega administração a Visualizador, conta desativada e conta ausente', () => {
+    expect(
+      evaluateAuthorization({ functionalRole: 'VIS', disabledAt: null }),
+    ).toEqual({ role: 'VIS', capabilities: [] });
+    expect(
+      evaluateAuthorization({ functionalRole: 'QA', disabledAt: new Date() }),
+    ).toEqual({ role: null, capabilities: [] });
     expect(evaluateAuthorization(null)).toEqual({
-      roleCodes: [],
+      role: null,
       capabilities: [],
     });
-  });
-
-  it('não soma permissões essenciais entre administradores distintos', () => {
-    const left = admin(['admin.users.read']);
-    const right = admin(['admin.user-roles.update']);
-    expect(hasEffectiveAdministrator([left, right])).toBe(false);
-    expect(hasEffectiveAdministrator([left, right, admin()])).toBe(true);
-  });
-
-  it('não considera o perfil ADM revogado ou um ADM desativado como recuperação', () => {
-    const revoked = admin();
-    revoked.roles = [];
-    const disabled = admin();
-    disabled.disabledAt = new Date(0);
-    expect(hasEffectiveAdministrator([revoked, disabled])).toBe(false);
   });
 });

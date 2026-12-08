@@ -13,7 +13,14 @@ import {
   LoadingState,
 } from '@/components/feedback/states';
 import { FormField } from '@/components/forms/fields';
-import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
+import { ConfirmationDialog } from '@/components/ui/overlays';
+import {
+  Button,
+  Input,
+  Link,
+  Select,
+  Textarea,
+} from '@/components/ui/primitives';
 import { get, mutate } from '@/features/identity/api';
 import {
   Feedback,
@@ -23,6 +30,26 @@ import {
   usePage,
 } from '@/features/identity/common';
 import type { Page } from '@/features/identity/types';
+import { rememberListPosition } from '@/features/identity/list-position';
+
+export function ProjectRecord({
+  href,
+  title,
+  code,
+}: {
+  href: string;
+  title: string;
+  code: string;
+}) {
+  return (
+    <div className="qa-project-record">
+      <Link href={href} onClick={rememberListPosition}>
+        {title}
+      </Link>
+      <code>{code}</code>
+    </div>
+  );
+}
 
 export type Value = Record<string, unknown>;
 export type Verb = 'POST' | 'PATCH' | 'PUT';
@@ -52,9 +79,11 @@ export function pagePath(
 export function Resource<T>({
   path,
   children,
+  placeholder = (state) => state,
 }: {
   path: string;
   children: (data: T, refresh: () => void) => ReactNode;
+  placeholder?: (state: ReactNode) => ReactNode;
 }) {
   const [generation, setGeneration] = useState(0);
   const refresh = () => setGeneration((value) => value + 1);
@@ -82,14 +111,14 @@ export function Resource<T>({
     };
   }, [path, generation]);
 
-  if (result?.path !== path) return <LoadingState />;
+  if (result?.path !== path) return placeholder(<LoadingState />);
   if (result.error !== undefined) {
-    return (
+    return placeholder(
       <ErrorState
         title="Falha na consulta"
         description={failureMessage(result.error)}
         onRetry={refresh}
-      />
+      />,
     );
   }
   return result.data === undefined ? (
@@ -105,11 +134,13 @@ export function Listing<T>({
   path,
   filters,
   revision,
+  rememberPage,
   children,
 }: {
   path: string;
   filters?: PageFilter;
   revision?: string | number;
+  rememberPage?: boolean;
   children: (rows: T[], refresh: () => void, response?: Page<T>) => ReactNode;
 }) {
   const start = pagePath(path, null, filters);
@@ -129,7 +160,10 @@ export function Listing<T>({
     },
     [loader, revision],
   );
-  const list = usePage<T>(load);
+  const list = usePage<T>(
+    load,
+    rememberPage ? 'qa:list-page:' + start : undefined,
+  );
   if (list.loading) return <LoadingState />;
   if (list.error !== undefined)
     return (
@@ -164,6 +198,7 @@ export function Listing<T>({
 export function Field({
   name,
   label,
+  description,
   required,
   value,
   options,
@@ -177,6 +212,7 @@ export function Field({
 }: {
   name: string;
   label: string;
+  description?: string;
   required?: boolean;
   value?: string | number;
   options?: Option[];
@@ -189,7 +225,7 @@ export function Field({
   omitPlaceholder?: boolean;
 }) {
   return (
-    <FormField label={label} required={required}>
+    <FormField label={label} required={required} description={description}>
       {(props) =>
         options ? (
           <Select {...props} name={name} defaultValue={value ?? ''}>
@@ -236,6 +272,10 @@ export function ActionForm({
   after,
   children,
   confirm,
+  cancel,
+  secondary = false,
+  danger = false,
+  editor = false,
 }: {
   method: Verb;
   path: string | ((form: FormData) => string);
@@ -244,12 +284,14 @@ export function ActionForm({
   after?: (response: unknown) => void;
   children?: ReactNode;
   confirm?: string;
+  cancel?: string;
+  secondary?: boolean;
+  danger?: boolean;
+  editor?: boolean;
 }) {
   const action = useAction();
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (confirm && !window.confirm(confirm)) return;
-    const data = new FormData(event.currentTarget);
+  const [pending, setPending] = useState<FormData>();
+  async function save(data: FormData) {
     let response: unknown;
     const ok = await action.run(async () => {
       response = await mutate(
@@ -261,15 +303,42 @@ export function ActionForm({
     });
     if (ok) after?.(response);
   }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    if (confirm) setPending(data);
+    else void save(data);
+  }
   return (
-    <form className="qa-form" onSubmit={submit}>
+    <form
+      className={editor ? 'qa-form qa-editor' : 'qa-form'}
+      onSubmit={submit}
+    >
       {children}
       <Feedback feedback={action.feedback} />
-      <div className="qa-actions">
-        <Button type="submit" busy={action.busy}>
+      <div className={cancel ? 'qa-actions qa-editor-actions' : 'qa-actions'}>
+        <Button
+          type="submit"
+          variant={danger ? 'danger' : secondary ? 'secondary' : 'primary'}
+          busy={action.busy}
+        >
           {label}
         </Button>
+        {cancel && <Link href={cancel}>Cancelar</Link>}
       </div>
+      {confirm && (
+        <ConfirmationDialog
+          open={pending !== undefined}
+          title={label}
+          message={confirm}
+          onCancel={() => setPending(undefined)}
+          onConfirm={() => {
+            if (!pending) return;
+            setPending(undefined);
+            void save(pending);
+          }}
+        />
+      )}
     </form>
   );
 }

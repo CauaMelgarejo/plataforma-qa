@@ -72,6 +72,7 @@ test('CA-AUTH-01 · convite, sessão e redefinição real por transporte local',
   await login(page, admin, password);
   const invitation = await post(page, '/auth/invitations', { email });
   expect(invitation.status).toBe(201);
+  expect(JSON.parse(invitation.body)).toMatchObject({ role: 'VIS' });
   await expect
     .poll(async () => Boolean(await deliveryFor(email, 'invitation')))
     .toBe(true);
@@ -155,10 +156,10 @@ test('CA-SEC-21 · login nos dois temas e navegação por teclado', async ({
   await expect(page.locator('html')).toHaveAttribute('data-qa-theme', 'dark');
 });
 
-test('CA-SEC-09 · emissor delegado recebe a mesma resposta sem diagnóstico', async ({
+test('CA-SEC-09 · Visualizador recebe a mesma negativa sem diagnóstico', async ({
   page,
 }) => {
-  await login(page, 'delegado-qa@example.invalid', 'DelegadoSintetico!56');
+  await login(page, 'carga-qa-10@example.invalid', 'CargaSintetica!56');
   const existing = await post(page, '/auth/invitations', { email: admin });
   const eligible = await post(page, '/auth/invitations', {
     email: 'novo-qa@example.invalid',
@@ -166,13 +167,10 @@ test('CA-SEC-09 · emissor delegado recebe a mesma resposta sem diagnóstico', a
   const repeated = await post(page, '/auth/invitations', {
     email: 'novo-qa@example.invalid',
   });
-  expect(existing).toEqual({
-    status: 202,
-    body: JSON.stringify({
-      message:
-        'Solicitação de convite recebida. Caso o destinatário esteja elegível, o convite será processado conforme as regras da plataforma.',
-    }),
-    location: null,
+  expect(existing.status).toBe(403);
+  expect(existing.location).toBeNull();
+  expect(JSON.parse(existing.body)).toMatchObject({
+    message: expect.any(String),
   });
   expect(eligible).toEqual(existing);
   expect(repeated).toEqual(existing);

@@ -4,7 +4,7 @@ import {
   adminEmail,
   adminPassword,
   assertStatus,
-  assignRoles,
+  setProfile,
   change,
   createProject,
   mutate,
@@ -18,7 +18,7 @@ import {
 type ProjectDetails = Project & { primaryOwnerId: string };
 type ProjectMemberView = { id: string; userId: string; isManager: boolean };
 
-test('recuperação preserva estado arquivado, exige ADM e protege responsabilidade', async ({
+test('recuperação preserva estado arquivado, exige QA e protege responsabilidade', async ({
   baseURL,
 }) => {
   const contexts: APIRequestContext[] = [];
@@ -26,10 +26,8 @@ test('recuperação preserva estado arquivado, exige ADM e protege responsabilid
     const admin = await signIn(baseURL!, contexts, adminEmail, adminPassword);
     const owner = await signInFixture(baseURL!, contexts, 5);
     const successor = await signInFixture(baseURL!, contexts, 6);
-    const qa = await signInFixture(baseURL!, contexts, 7);
-    await assignRoles(admin, owner, ['LQA']);
-    await assignRoles(admin, successor, ['LD']);
-    await assignRoles(admin, qa, ['QA']);
+    await setProfile(admin, owner, 'QA');
+    await setProfile(admin, successor, 'QA');
 
     const project = await createProject(owner);
     const path = projectPath(project);
@@ -76,6 +74,7 @@ test('recuperação preserva estado arquivado, exige ADM e protege responsabilid
       managerUserId: successor.id,
       associateMissingRecipients: true,
     };
+    await setProfile(admin, owner, 'VIS', 'QA');
     await assertStatus(
       await mutate(owner, 'POST', path + '/recover', recovery),
       403,
@@ -90,7 +89,7 @@ test('recuperação preserva estado arquivado, exige ADM e protege responsabilid
     await assertStatus(
       await mutate(admin, 'POST', path + '/recover', {
         ...recovery,
-        managerUserId: qa.id,
+        associateMissingRecipients: false,
       }),
       409,
     );
@@ -148,14 +147,13 @@ test('recuperação preserva estado arquivado, exige ADM e protege responsabilid
   }
 });
 
-test('equipe vinculada não concede acesso aos integrantes', async ({
+test('equipe vinculada não amplia as ações do Visualizador', async ({
   baseURL,
 }) => {
   const contexts: APIRequestContext[] = [];
   try {
     const admin = await signIn(baseURL!, contexts, adminEmail, adminPassword);
     const developer = await signInFixture(baseURL!, contexts, 8);
-    await assignRoles(admin, developer, ['DEV']);
     const project = await createProject(admin);
     const path = projectPath(project);
     const team = await change<{ id: string }>(
@@ -183,7 +181,13 @@ test('equipe vinculada não concede acesso aos integrantes', async ({
       }),
       201,
     );
-    await assertStatus(await developer.client.get('/api/v1' + path), 404);
+    await assertStatus(await developer.client.get('/api/v1' + path), 200);
+    await assertStatus(
+      await mutate(developer, 'POST', path + '/archive', {
+        expectedRevision: project.revision,
+      }),
+      403,
+    );
   } finally {
     await Promise.all(contexts.map((actor) => actor.dispose()));
   }

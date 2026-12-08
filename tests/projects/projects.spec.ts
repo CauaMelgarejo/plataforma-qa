@@ -4,7 +4,7 @@ import {
   adminEmail,
   adminPassword,
   assertStatus,
-  assignRoles,
+  setProfile,
   change,
   createProject,
   mutate,
@@ -50,7 +50,7 @@ type Trace = {
 };
 type Coverage = { status: string; value: number | null };
 
-test('isola projeto por vínculo e usa os perfis vigentes na mesma sessão', async ({
+test('consulta global independe de vínculo e troca de perfil vale na mesma sessão', async ({
   baseURL,
 }) => {
   const contexts: APIRequestContext[] = [];
@@ -58,8 +58,7 @@ test('isola projeto por vínculo e usa os perfis vigentes na mesma sessão', asy
     const admin = await signIn(baseURL!, contexts, adminEmail, adminPassword);
     const lead = await signInFixture(baseURL!, contexts, 1);
     const visitor = await signInFixture(baseURL!, contexts, 0);
-    await assignRoles(admin, lead, ['LQA']);
-    await assignRoles(admin, visitor, ['VIS']);
+    await setProfile(admin, lead, 'QA');
     const project = await createProject(lead);
     const path = projectPath(project);
 
@@ -69,7 +68,7 @@ test('isola projeto por vínculo e usa os perfis vigentes na mesma sessão', asy
     const before = await read<List<ProjectMember>>(admin, path + '/members');
     expect(before.items.map(({ userId }) => userId)).toEqual([lead.id]);
 
-    await assertStatus(await visitor.client.get('/api/v1' + path), 404);
+    await assertStatus(await visitor.client.get('/api/v1' + path), 200);
     const link = await addMember(lead, project, visitor);
     expect((await read<Project>(visitor, path)).capabilities).toContain(
       'prj.requirements.read',
@@ -82,14 +81,14 @@ test('isola projeto por vínculo e usa os perfis vigentes na mesma sessão', asy
       403,
     );
 
-    await assignRoles(admin, visitor, ['QA', 'DEV'], ['VIS']);
+    await setProfile(admin, visitor, 'QA');
     const requirement = await change<Requirement>(
       visitor,
       'POST',
       path + '/requirements',
       {
         title: 'Acesso atual após troca de perfis',
-        description: 'União de capacidades.',
+        description: 'Perfil QA vigente.',
       },
       201,
     );
@@ -104,7 +103,7 @@ test('isola projeto por vínculo e usa os perfis vigentes na mesma sessão', asy
       await visitor.client.get(
         '/api/v1' + path + '/requirements/' + requirement.id,
       ),
-      404,
+      200,
     );
     await assertStatus(await visitor.client.get('/api/v1/auth/me'), 200);
   } finally {
@@ -112,7 +111,7 @@ test('isola projeto por vínculo e usa os perfis vigentes na mesma sessão', asy
   }
 });
 
-test('recuperação por ADM efetivo regulariza o responsável sem reativar o projeto', async ({
+test('recuperação por QA regulariza o responsável sem reativar o projeto', async ({
   baseURL,
 }) => {
   const contexts: APIRequestContext[] = [];
@@ -120,8 +119,8 @@ test('recuperação por ADM efetivo regulariza o responsável sem reativar o pro
     const admin = await signIn(baseURL!, contexts, adminEmail, adminPassword);
     const formerOwner = await signInFixture(baseURL!, contexts, 2);
     const successor = await signInFixture(baseURL!, contexts, 3);
-    await assignRoles(admin, formerOwner, ['LQA']);
-    await assignRoles(admin, successor, ['LD']);
+    await setProfile(admin, formerOwner, 'QA');
+    await setProfile(admin, successor, 'QA');
     const project = await createProject(formerOwner);
     const path = projectPath(project);
     await assertStatus(
@@ -148,6 +147,7 @@ test('recuperação por ADM efetivo regulariza o responsável sem reativar o pro
       managerUserId: successor.id,
       associateMissingRecipients: true,
     };
+    await setProfile(admin, formerOwner, 'VIS', 'QA');
     await assertStatus(
       await mutate(formerOwner, 'POST', path + '/recover', recovery),
       403,

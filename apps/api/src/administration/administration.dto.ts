@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
 
-export const roleCodes = ['ADM', 'LQA', 'QA', 'DEV', 'LD', 'VIS'] as const;
+import { functionalRoles } from './authorization';
 const reasonCodes = [
   'ACCESS_REVIEW',
   'ACCESS_RESTORED',
@@ -9,7 +9,6 @@ const reasonCodes = [
   'ROLE_CHANGE',
   'TEAM_REORGANIZATION',
 ] as const;
-const effects = ['ALLOW', 'DENY', 'NONE'] as const;
 const name = z.string().trim().min(1).max(120);
 const description = z.string().trim().max(500);
 const pageFields = {
@@ -100,40 +99,38 @@ export class UpdateTeamInput {
   description?: string | null;
 }
 
-const roleSet = z
-  .array(z.enum(roleCodes))
-  .max(roleCodes.length)
-  .refine((codes) => new Set(codes).size === codes.length);
-
-export class ReplaceUserRolesInput extends ReasonInput {
+export class ReplaceUserProfileInput extends ReasonInput {
   static override readonly schema = z.strictObject({
     reason: z.enum(reasonCodes),
-    roleCodes: roleSet,
-    expectedRoleCodes: roleSet,
+    role: z.enum(functionalRoles),
+    expectedRole: z.enum(functionalRoles),
   });
 
-  @ApiProperty({ enum: roleCodes, isArray: true })
-  roleCodes!: Array<(typeof roleCodes)[number]>;
+  @ApiProperty({ enum: functionalRoles })
+  role!: (typeof functionalRoles)[number];
 
-  @ApiProperty({ enum: roleCodes, isArray: true })
-  expectedRoleCodes!: Array<(typeof roleCodes)[number]>;
+  @ApiProperty({ enum: functionalRoles })
+  expectedRole!: (typeof functionalRoles)[number];
 }
 
-export class UpdateUserPermissionInput extends ReasonInput {
-  static override readonly schema = z.strictObject({
-    reason: z.enum(reasonCodes),
-    effect: z.enum(effects),
-    expectedEffect: z.enum(effects),
-  });
+export class UserAssociationResponse {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
 
-  @ApiProperty({ enum: effects })
-  effect!: (typeof effects)[number];
-
-  @ApiProperty({ enum: effects })
-  expectedEffect!: (typeof effects)[number];
+  @ApiProperty({ type: String })
+  name!: string;
 }
 
 export class UserSummaryResponse {
+  @ApiProperty({ enum: functionalRoles })
+  role!: (typeof functionalRoles)[number];
+
+  @ApiProperty({ type: [UserAssociationResponse] })
+  teams!: UserAssociationResponse[];
+
+  @ApiProperty({ type: [UserAssociationResponse] })
+  projects!: UserAssociationResponse[];
+
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
 
@@ -181,47 +178,6 @@ export class TeamMemberResponse {
   addedAt!: Date;
 }
 
-export class RoleResponse {
-  @ApiProperty({ enum: roleCodes })
-  code!: (typeof roleCodes)[number];
-
-  @ApiProperty({ type: String })
-  label!: string;
-
-  @ApiProperty({ type: [String] })
-  permissionCodes!: string[];
-}
-
-export class PermissionResponse {
-  @ApiProperty({ type: String })
-  code!: string;
-
-  @ApiProperty({ type: String })
-  resource!: string;
-
-  @ApiProperty({ type: String })
-  operation!: string;
-
-  @ApiProperty({ enum: ['GLOBAL'] })
-  scope!: 'GLOBAL';
-
-  @ApiProperty({ type: Boolean })
-  individuallyGrantable!: boolean;
-}
-
-export class UserRolesResponse {
-  @ApiProperty({ enum: roleCodes, isArray: true })
-  roleCodes!: Array<(typeof roleCodes)[number]>;
-}
-
-export class UserPermissionResponse {
-  @ApiProperty({ type: String })
-  permissionCode!: string;
-
-  @ApiProperty({ enum: ['ALLOW', 'DENY'] })
-  effect!: 'ALLOW' | 'DENY';
-}
-
 export class UsersPageResponse {
   @ApiProperty({ type: [UserSummaryResponse] })
   items!: UserSummaryResponse[];
@@ -244,19 +200,4 @@ export class TeamMembersPageResponse {
 
   @ApiProperty({ type: String, nullable: true })
   nextCursor!: string | null;
-}
-
-export class RolesResponse {
-  @ApiProperty({ type: [RoleResponse] })
-  items!: RoleResponse[];
-}
-
-export class PermissionsResponse {
-  @ApiProperty({ type: [PermissionResponse] })
-  items!: PermissionResponse[];
-}
-
-export class UserPermissionsResponse {
-  @ApiProperty({ type: [UserPermissionResponse] })
-  items!: UserPermissionResponse[];
 }

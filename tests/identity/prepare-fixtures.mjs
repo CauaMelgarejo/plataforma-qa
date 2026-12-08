@@ -80,28 +80,8 @@ try {
       };
     }),
   });
-  const delegateEmail = 'delegado-qa@example.invalid';
-  const delegate = await db.user.create({
-    data: {
-      email: delegateEmail,
-      emailNormalized: delegateEmail,
-      displayName: 'Emissor sintético',
-      passwordHash: await security.hashNewPassword('DelegadoSintetico!56'),
-    },
-  });
   const administrator = await db.user.findUniqueOrThrow({
     where: { emailNormalized: email },
-  });
-  const issue = await db.permission.findUniqueOrThrow({
-    where: { code: 'admin.invitations.issue' },
-  });
-  await db.userPermission.create({
-    data: {
-      userId: delegate.id,
-      permissionId: issue.id,
-      effect: 'ALLOW',
-      setById: administrator.id,
-    },
   });
   if (process.env.QA_IDENTITY_COMPLEMENTARY === '1') {
     const expiredAt = new Date(Date.now() - 60_000);

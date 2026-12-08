@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// system-ui uses the Windows fonts for these reference images.
+// Keep the original references for the historical Stage 02 design.
 test.skip(
   process.platform !== 'win32',
   'Referências visuais Windows/Chromium.',
@@ -37,7 +37,10 @@ for (const [name, width, height] of [
       await page.addStyleTag({
         content: 'nextjs-portal { display: none !important; }',
       });
-      await expect(page).toHaveScreenshot(`${name}-${theme}.png`, {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      await expect(page).toHaveScreenshot(`eloom-${name}-${theme}.png`, {
         animations: 'disabled',
         caret: 'hide',
         scale: 'css',

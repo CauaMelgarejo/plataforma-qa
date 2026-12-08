@@ -1,8 +1,9 @@
 'use client';
 
+import { StatusIndicator } from '@/components/feedback/states';
 import { useState } from 'react';
 import { EmptyState } from '@/components/feedback/states';
-import { Badge, Button, Card } from '@/components/ui/primitives';
+import { Button, Card } from '@/components/ui/primitives';
 import { allowed, paths, stateLabel, type Project } from './project-pages';
 import { ActionForm, Field, Listing, text } from './resources';
 
@@ -26,6 +27,7 @@ export function ProjectTree({
   const [ancestors, setAncestors] = useState<ProjectModule[]>([]);
   const [activeState, setState] = useState<'ACTIVE' | 'ARCHIVED'>('ACTIVE');
   const [selectedMove, setSelectedMove] = useState<ProjectModule>();
+  const [selectedId, selectModule] = useState<string>();
   const [ordered, setOrdered] = useState<ProjectModule>();
   const parent = ancestors.at(-1);
   const editable = project.state === 'ACTIVE';
@@ -54,7 +56,10 @@ export function ProjectTree({
   }
   return (
     <>
-      <h2>Módulos</h2>
+      <h1 tabIndex={-1}>Módulos</h1>
+      <p className="qa-support">
+        Explore os níveis da árvore para localizar módulos e submódulos.
+      </p>
       <nav aria-label="Nível da árvore" className="qa-actions">
         <Button variant="secondary" onClick={() => setAncestors([])}>
           Raiz
@@ -110,10 +115,7 @@ export function ProjectTree({
       {ordered && (
         <Card>
           <h3>Ordenar {ordered.name}</h3>
-          <p>
-            Use a paginação para encontrar o irmão que ficará depois deste
-            módulo.
-          </p>
+          <p>Selecione na estrutura o módulo que ficará depois deste módulo.</p>
           {reorder(ordered, null, 'Enviar ao fim deste nível')}
           <Button variant="secondary" onClick={() => setOrdered(undefined)}>
             Cancelar ordenação
@@ -121,7 +123,7 @@ export function ProjectTree({
         </Card>
       )}
       {can('create') && activeState === 'ACTIVE' && (
-        <details>
+        <details className="qa-project-disclosure">
           <summary>Novo módulo neste nível</summary>
           <ActionForm
             method="POST"
@@ -143,104 +145,112 @@ export function ProjectTree({
         filters={{ parentId: parent?.id, state: activeState }}
         revision={project.treeRevision}
       >
-        {(rows) =>
-          rows.length ? (
-            <ul className="qa-project-list">
-              {rows.map((row) => (
-                <li key={row.id}>
-                  <Card>
-                    <div className="qa-actions">
-                      <strong>{row.name}</strong>
-                      <Badge>{stateLabel(row.state)}</Badge>
-                      <span>{row.code}</span>
+        {(rows) => {
+          const row = rows.find(({ id }) => id === selectedId) ?? rows[0];
+          if (!row) return <EmptyState title="Nenhum módulo neste nível" />;
+          return (
+            <div className="qa-project-split qa-module-split">
+              <Card heading="Estrutura">
+                <ul className="qa-module-items">
+                  {rows.map((module) => (
+                    <li key={module.id}>
+                      <button
+                        type="button"
+                        aria-pressed={row.id === module.id}
+                        onClick={() => selectModule(module.id)}
+                      >
+                        {module.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+              <Card heading={row.name} className="qa-stack">
+                <div className="qa-actions">
+                  <code>{row.code}</code>
+                  <StatusIndicator>{stateLabel(row.state)}</StatusIndicator>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setAncestors([...ancestors, row]);
+                      selectModule(undefined);
+                    }}
+                  >
+                    Abrir submódulos de {row.name}
+                  </Button>
+                </div>
+                {row.state === 'ACTIVE' && can('update') && (
+                  <details className="qa-project-disclosure">
+                    <summary>Editar {row.name}</summary>
+                    <ActionForm
+                      method="PATCH"
+                      path={childCollection + '/' + row.id}
+                      label="Salvar nome"
+                      after={refreshProject}
+                      build={(form) => ({
+                        ...revision,
+                        name: text(form, 'name'),
+                      })}
+                    >
+                      <Field
+                        name="name"
+                        label="Nome"
+                        value={row.name}
+                        required
+                      />
+                    </ActionForm>
+                  </details>
+                )}
+                <div className="qa-actions">
+                  {row.state === 'ACTIVE' && can('move') && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => setSelectedMove(row)}
+                    >
+                      Mover {row.name}
+                    </Button>
+                  )}
+                  {row.state === 'ACTIVE' &&
+                    can('order') &&
+                    (ordered?.id === row.id ? null : ordered &&
+                      (ordered.parentId ?? null) === (row.parentId ?? null) ? (
+                      reorder(
+                        ordered,
+                        row.id,
+                        'Posicionar antes de ' + row.name,
+                      )
+                    ) : (
                       <Button
                         variant="secondary"
-                        onClick={() => setAncestors([...ancestors, row])}
+                        onClick={() => setOrdered(row)}
                       >
-                        Abrir submódulos de {row.name}
+                        Ordenar {row.name}
                       </Button>
-                    </div>
-                    {row.state === 'ACTIVE' && can('update') && (
-                      <details>
-                        <summary>Editar {row.name}</summary>
-                        <ActionForm
-                          method="PATCH"
-                          path={childCollection + '/' + row.id}
-                          label="Salvar nome"
-                          after={refreshProject}
-                          build={(form) => ({
-                            ...revision,
-                            name: text(form, 'name'),
-                          })}
-                        >
-                          <Field
-                            name="name"
-                            label="Nome"
-                            value={row.name}
-                            required
-                          />
-                        </ActionForm>
-                      </details>
-                    )}
-                    <div className="qa-actions">
-                      {row.state === 'ACTIVE' && can('move') && (
-                        <Button
-                          variant="secondary"
-                          onClick={() => setSelectedMove(row)}
-                        >
-                          Mover {row.name}
-                        </Button>
-                      )}
-                      {row.state === 'ACTIVE' &&
-                        can('order') &&
-                        (ordered?.id === row.id ? null : ordered &&
-                          (ordered.parentId ?? null) ===
-                            (row.parentId ?? null) ? (
-                          reorder(
-                            ordered,
-                            row.id,
-                            'Posicionar antes de ' + row.name,
-                          )
-                        ) : (
-                          <Button
-                            variant="secondary"
-                            onClick={() => setOrdered(row)}
-                          >
-                            Ordenar {row.name}
-                          </Button>
-                        ))}
-                      {can(
-                        row.state === 'ACTIVE' ? 'archive' : 'reactivate',
-                      ) && (
-                        <ActionForm
-                          method="POST"
-                          path={
-                            childCollection +
-                            '/' +
-                            row.id +
-                            (row.state === 'ACTIVE'
-                              ? '/archive'
-                              : '/reactivate')
-                          }
-                          label={
-                            row.state === 'ACTIVE'
-                              ? 'Arquivar módulo'
-                              : 'Reativar módulo'
-                          }
-                          confirm="Confirmar a alteração de situação deste módulo?"
-                          after={refreshProject}
-                          build={() => revision}
-                        />
-                      )}
-                    </div>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState title="Nenhum módulo neste nível" />
-          )
-        }
+                    ))}
+                  {can(row.state === 'ACTIVE' ? 'archive' : 'reactivate') && (
+                    <ActionForm
+                      method="POST"
+                      path={
+                        childCollection +
+                        '/' +
+                        row.id +
+                        (row.state === 'ACTIVE' ? '/archive' : '/reactivate')
+                      }
+                      label={
+                        row.state === 'ACTIVE'
+                          ? 'Arquivar módulo'
+                          : 'Reativar módulo'
+                      }
+                      confirm="Confirmar a alteração de situação deste módulo?"
+                      after={refreshProject}
+                      build={() => revision}
+                    />
+                  )}
+                </div>
+              </Card>
+            </div>
+          );
+        }}
       </Listing>
     </>
   );

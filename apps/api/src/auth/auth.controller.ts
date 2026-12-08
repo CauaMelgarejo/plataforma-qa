@@ -31,6 +31,7 @@ import {
   CurrentUserResponse,
   EmailInput,
   InvitationListInput,
+  IssueInvitationInput,
   InvitationPageResponse,
   InvitationResponse,
   LoginInput,
@@ -306,25 +307,16 @@ export class AuthController {
   @HttpCode(201)
   @ApiOperation({
     operationId: 'issueIdentityInvitation',
-    summary: 'Emitir ou receber solicitação delegada de convite',
+    summary: 'Emitir convite',
   })
   @ApiResponse({ status: 201, type: InvitationResponse })
-  @ApiResponse({
-    status: 202,
-    type: NoticeResponse,
-    description:
-      'Recebimento uniforme para emissor delegado sem consulta de usuários.',
-  })
   @ApiSecurity({ qa_session: [], qa_csrf: [] })
   @ApiHeader({ name: 'X-CSRF-Token', required: true })
-  async issueIdentityInvitation(
+  issueIdentityInvitation(
     @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-    @Body() input: EmailInput,
+    @Body() input: IssueInvitationInput,
   ) {
-    const result = await this.tokens.issue(request, input.email);
-    response.status(result.status);
-    return result.body;
+    return this.tokens.issue(request, input.email, input.role);
   }
 
   @Post('invitations/:id/resend')

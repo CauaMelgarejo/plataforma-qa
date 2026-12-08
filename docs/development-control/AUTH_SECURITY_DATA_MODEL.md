@@ -1,5 +1,8 @@
 # Modelo físico proposto — Etapa 03, Autenticação e Segurança
 
+**Atualização de 08/12/2026.** O perfil único passou a ser armazenado em User e Invitation. As relações de perfis e concessões descritas abaixo permanecem como dados históricos. [Política vigente](../02-business/PERMISSIONS.md) · [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+
+
 04/12/2026. Especificação documental para revisão e aprovação técnica. O schema e a migration abaixo são propostas. A baseline da fundação usa PostgreSQL, Prisma e schema executável sem entidades de domínio. [Decisões aprovadas](AUTH_SECURITY_APPROVED_DECISIONS.md) · [Políticas](AUTH_SECURITY_POLICIES.md) · [Permissões](AUTH_SECURITY_PERMISSION_MATRIX.md) · [Modelo oficial de referência](../04-architecture/DATABASE.md)
 
 ## Fronteira e convenções

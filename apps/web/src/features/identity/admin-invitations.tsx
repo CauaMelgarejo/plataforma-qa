@@ -1,14 +1,14 @@
 'use client';
 
+import { StatusIndicator } from '@/components/feedback/states';
 import { useCallback, useState } from 'react';
 import { DataTable } from '@/components/data/table';
 import { ConfirmationDialog } from '@/components/ui/overlays';
-import { Button, Badge, Card, Select } from '@/components/ui/primitives';
+import { Button, Card, Select } from '@/components/ui/primitives';
 import { FormField } from '@/components/forms/fields';
 import { identityApi } from './api';
-import { FilterChoice, IdField } from './admin-common';
+import { FilterChoice } from './admin-common';
 import {
-  AuthCard,
   Feedback,
   Form,
   PageContent,
@@ -20,7 +20,7 @@ import {
   useAction,
   usePage,
 } from './common';
-import type { Identity, Invitation } from './types';
+import { roleLabels, type Identity, type Invitation } from './types';
 
 type InviteAction = 'resend' | 'revoke';
 const labels: Record<InviteAction, string> = {
@@ -40,28 +40,16 @@ const deliveries: Record<Invitation['deliveryStatus'], string> = {
   FAILED: 'Falha de envio',
   UNKNOWN: 'Envio indeterminado',
 };
-const neutralReceipt =
-  'Solicitação de convite recebida. Caso o destinatário esteja elegível, o convite será processado conforme as regras da plataforma.';
-
-function IssueInvitation({
-  identity,
-  refresh,
-}: {
-  identity: Identity;
-  refresh?: () => void;
-}) {
+function IssueInvitation({ refresh }: { refresh: () => void }) {
   return (
     <Card heading="Emitir convite" className="qa-stack">
       <Form
         submit="Enviar solicitação"
         onSave={async (data, form) => {
-          const result = await identityApi.issueInvitation(
-            textField(data, 'email'),
-          );
+          const role = textField(data, 'profile') === 'QA' ? 'QA' : undefined;
+          await identityApi.issueInvitation(textField(data, 'email'), role);
           form.reset();
-          if (!can(identity, 'admin.users.read') || 'message' in result)
-            return neutralReceipt;
-          refresh?.();
+          refresh();
           return 'Convite registrado para processamento.';
         }}
       >
@@ -72,6 +60,14 @@ function IssueInvitation({
           autoComplete="off"
           maxLength={254}
         />
+        <FormField label="Perfil inicial" required>
+          {(props) => (
+            <Select {...props} name="profile" defaultValue="VIS">
+              <option value="VIS">Visualizador</option>
+              <option value="QA">QA</option>
+            </Select>
+          )}
+        </FormField>
       </Form>
     </Card>
   );
@@ -130,7 +126,7 @@ function InviteList({ identity }: { identity: Identity }) {
   return (
     <>
       {can(identity, 'admin.invitations.issue') && (
-        <IssueInvitation identity={identity} refresh={page.refresh} />
+        <IssueInvitation refresh={page.refresh} />
       )}
       <FilterChoice
         label="Situação do convite"
@@ -152,12 +148,19 @@ function InviteList({ identity }: { identity: Identity }) {
                 cell: (row) => row.email,
               },
               {
+                id: 'profile',
+                header: 'Perfil inicial',
+                cell: (row) => roleLabels[row.role],
+              },
+              {
                 id: 'status',
                 header: 'Situação',
                 cell: (row) => (
-                  <Badge tone={row.state === 'PENDING' ? 'info' : 'neutral'}>
+                  <StatusIndicator
+                    tone={row.state === 'PENDING' ? 'info' : 'neutral'}
+                  >
                     {states[row.state]}
-                  </Badge>
+                  </StatusIndicator>
                 ),
               },
               {
@@ -213,57 +216,14 @@ function InviteList({ identity }: { identity: Identity }) {
   );
 }
 
-function InvitesByReference({ identity }: { identity: Identity }) {
-  const [selected, choose] = useState<{ type: InviteAction; id: string }>();
-  const types = (['resend', 'revoke'] as const).filter((type) =>
-    can(identity, `admin.invitations.${type}`),
-  );
-  return (
-    <>
-      {can(identity, 'admin.invitations.issue') && (
-        <IssueInvitation identity={identity} />
-      )}
-      {Boolean(types.length) && (
-        <AuthCard>
-          <Form
-            submit="Continuar"
-            onSave={async (data) => {
-              const type = types.find(
-                (candidate) => candidate === textField(data, 'operation'),
-              );
-              if (type) choose({ type, id: textField(data, 'id') });
-            }}
-          >
-            <IdField label="Referência administrativa do convite" />
-            <FormField label="Operação" required>
-              {(props) => (
-                <Select {...props} name="operation">
-                  {types.map((type) => (
-                    <option key={type} value={type}>
-                      {labels[type]}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </FormField>
-          </Form>
-        </AuthCard>
-      )}
-      {selected && (
-        <ResultDialog selected={selected} onClose={() => choose(undefined)} />
-      )}
-    </>
-  );
-}
-
 export function Invitations({ identity }: { identity: Identity }) {
   return (
-    <Shell title="Administração de convites" identity={identity}>
-      {can(identity, 'admin.invitations.read') ? (
-        <InviteList identity={identity} />
-      ) : (
-        <InvitesByReference identity={identity} />
-      )}
+    <Shell
+      title="Administração de convites"
+      identity={identity}
+      description="Consulte o estado dos convites e acompanhe o acesso de novos usuários."
+    >
+      <InviteList identity={identity} />
     </Shell>
   );
 }

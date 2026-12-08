@@ -24,6 +24,11 @@ enum PermissionEffect {
   DENY
 }
 
+enum FunctionalRole {
+  QA
+  VIS
+}
+
 enum TokenState {
   PENDING
   CONSUMED
@@ -63,15 +68,16 @@ enum AuditOutcome {
 }
 
 model User {
-  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email             String
-  emailNormalized   String    @unique
+  emailNormalized   String         @unique
   displayName       String
   passwordHash      String
-  passwordChangedAt DateTime  @default(now()) @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
-  disabledAt        DateTime? @db.Timestamptz(3)
+  passwordChangedAt DateTime       @default(now()) @db.Timestamptz(3)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+  disabledAt        DateTime?      @db.Timestamptz(3)
+  functionalRole    FunctionalRole @default(VIS)
 
   sessions           Session[]
   passwordResets     PasswordResetToken[]
@@ -114,6 +120,11 @@ model User {
   testCaseRequirementsUnlinked                 TestCaseRequirement[]            @relation("TestCaseRequirementUnlinker")
   testCaseHistoryRows                          TestCaseHistory[]                @relation("TestCaseHistoryActor")
 
+  executionsStarted  TestExecution[]         @relation("ExecutionStarter")
+  executionsAssigned TestExecution[]         @relation("ExecutionAssignee")
+  executionIntervals TestExecutionInterval[]
+  executionEvents    TestExecutionEvent[]
+
   @@index([disabledAt, createdAt])
 }
 
@@ -131,6 +142,7 @@ model Invitation {
   issuedById      String         @db.Uuid
   consumedById    String?        @unique @db.Uuid
   supersedesId    String?        @unique @db.Uuid
+  functionalRole  FunctionalRole @default(VIS)
 
   issuedBy   User        @relation("InvitationIssuer", fields: [issuedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   consumedBy User?       @relation("InvitationConsumer", fields: [consumedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -377,6 +389,7 @@ model Project {
   testCases           TestCase[]
   caseClassifications CaseClassification[]
   caseComplexities    CaseComplexity[]
+  testPlans           TestPlan[]
 
   @@index([primaryOwnerId])
   @@index([archivedAt, nameKey, id])
@@ -599,6 +612,8 @@ model TestCase {
   steps            TestCaseStep[]
   requirementLinks TestCaseRequirement[]
   history          TestCaseHistory[]
+  plannedItems     TestPlanItem[]
+  executions       TestExecution[]
 
   @@unique([projectId, id])
   @@unique([projectId, serial])
@@ -654,4 +669,186 @@ model TestCaseHistory {
 
   @@unique([testCaseId, revision])
   @@index([correlationId])
+}
+
+enum TestPlanState {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+model TestPlan {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String        @db.Uuid
+  name        String        @db.VarChar(120)
+  description String?
+  state       TestPlanState @default(DRAFT)
+  revision    Int           @default(1)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @default(now()) @updatedAt @db.Timestamptz(3)
+  archivedAt  DateTime?     @db.Timestamptz(3)
+
+  project Project         @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cycles  TestPlanCycle[]
+  suites  TestSuite[]
+
+  @@unique([projectId, id])
+  @@index([projectId, name, id])
+}
+
+model TestPlanCycle {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId String   @db.Uuid
+  planId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  plan  TestPlan       @relation(fields: [projectId, planId], references: [projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  items TestPlanItem[]
+
+  @@unique([projectId, planId, id])
+}
+
+model TestSuite {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId  String    @db.Uuid
+  planId     String    @db.Uuid
+  parentId   String?   @db.Uuid
+  name       String    @db.VarChar(120)
+  position   Int
+  archivedAt DateTime? @db.Timestamptz(3)
+
+  plan     TestPlan        @relation(fields: [projectId, planId], references: [projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  parent   TestSuite?      @relation("TestSuiteTree", fields: [projectId, planId, parentId], references: [projectId, planId, id], onDelete: Restrict, onUpdate: Restrict)
+  children TestSuite[]     @relation("TestSuiteTree")
+  links    TestSuiteItem[]
+
+  @@unique([projectId, planId, id])
+  @@index([projectId, planId, parentId, archivedAt, position])
+}
+
+model TestPlanItem {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId String   @db.Uuid
+  planId    String   @db.Uuid
+  cycleId   String   @db.Uuid
+  caseId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  cycle    TestPlanCycle   @relation(fields: [projectId, planId, cycleId], references: [projectId, planId, id], onDelete: Restrict, onUpdate: Restrict)
+  testCase TestCase        @relation(fields: [projectId, caseId], references: [projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  links    TestSuiteItem[]
+
+  executions TestExecution[]
+
+  @@unique([projectId, caseId, id])
+  @@unique([cycleId, caseId])
+  @@unique([projectId, planId, id])
+  @@index([projectId, caseId])
+}
+
+model TestSuiteItem {
+  projectId String    @db.Uuid
+  planId    String    @db.Uuid
+  suiteId   String    @db.Uuid
+  itemId    String    @db.Uuid
+  linkedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+
+  suite TestSuite    @relation(fields: [projectId, planId, suiteId], references: [projectId, planId, id], onDelete: Restrict, onUpdate: Restrict)
+  item  TestPlanItem @relation(fields: [projectId, planId, itemId], references: [projectId, planId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  executions TestExecution[]
+
+  @@id([suiteId, itemId])
+  @@index([projectId, planId, suiteId, endedAt])
+  @@index([itemId, endedAt])
+}
+
+enum ExecutionState {
+  RUNNING
+  PAUSED
+  FINISHED
+  CANCELED
+}
+
+enum ExecutionResult {
+  PENDING
+  APPROVED
+  FAILED
+  BLOCKED
+}
+
+model TestExecution {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId         String           @db.Uuid
+  caseId            String           @db.Uuid
+  itemId            String?          @db.Uuid
+  suiteId           String?          @db.Uuid
+  actorId           String           @db.Uuid
+  assigneeId        String           @db.Uuid
+  requestId         String           @db.Uuid
+  state             ExecutionState   @default(RUNNING)
+  revision          Int              @default(1)
+  snapshot          Json             @db.JsonB
+  calculatedResult  ExecutionResult  @default(PENDING)
+  finalResult       ExecutionResult?
+  notes             String           @default("")
+  idleMinutes       Int?             @default(15)
+  adjustmentSeconds Int              @default(0)
+  startedAt         DateTime         @db.Timestamptz(3)
+  lastActivityAt    DateTime         @db.Timestamptz(3)
+  finishedAt        DateTime?        @db.Timestamptz(3)
+
+  testCase  TestCase                @relation(fields: [projectId, caseId], references: [projectId, id], onDelete: Restrict, onUpdate: Restrict)
+  item      TestPlanItem?           @relation(fields: [projectId, caseId, itemId], references: [projectId, caseId, id], onDelete: Restrict, onUpdate: Restrict)
+  suiteLink TestSuiteItem?          @relation(fields: [suiteId, itemId], references: [suiteId, itemId], onDelete: Restrict, onUpdate: Restrict)
+  actor     User                    @relation("ExecutionStarter", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignee  User                    @relation("ExecutionAssignee", fields: [assigneeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  steps     TestExecutionStep[]
+  intervals TestExecutionInterval[]
+  events    TestExecutionEvent[]
+
+  @@unique([actorId, requestId])
+  @@index([projectId, startedAt(sort: Desc), id(sort: Desc)])
+  @@index([itemId, finishedAt(sort: Desc), id(sort: Desc)])
+}
+
+model TestExecutionStep {
+  executionId String          @db.Uuid
+  stepId      String          @db.Uuid
+  result      ExecutionResult @default(PENDING)
+  actual      String          @default("")
+  notes       String          @default("")
+
+  execution TestExecution @relation(fields: [executionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([executionId, stepId])
+}
+
+model TestExecutionInterval {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  executionId String    @db.Uuid
+  actorId     String    @db.Uuid
+  startedAt   DateTime  @db.Timestamptz(3)
+  endedAt     DateTime? @db.Timestamptz(3)
+
+  execution TestExecution @relation(fields: [executionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor     User          @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([executionId, startedAt])
+}
+
+model TestExecutionEvent {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  executionId String   @db.Uuid
+  actorId     String   @db.Uuid
+  action      String   @db.VarChar(50)
+  occurredAt  DateTime @db.Timestamptz(3)
+  metadata    Json     @db.JsonB
+
+  execution TestExecution @relation(fields: [executionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor     User          @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([executionId, occurredAt, id])
 }

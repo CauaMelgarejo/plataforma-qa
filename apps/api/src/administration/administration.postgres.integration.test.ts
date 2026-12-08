@@ -117,7 +117,7 @@ describe('Etapa 03: administração no PostgreSQL descartável', () => {
     });
   });
 
-  it('serializa bootstrap, protege a última administração e aplica unicidade ativa de equipe', async () => {
+  it('serializa bootstrap, protege o último QA e aplica unicidade ativa de equipe', async () => {
     if (!database) throw new Error('Banco descartável indisponível.');
     const db = database;
     const settings = {
@@ -151,24 +151,16 @@ describe('Etapa 03: administração no PostgreSQL descartável', () => {
       },
     ]);
 
-    const role = await db.role.findUniqueOrThrow({ where: { code: 'ADM' } });
     const second = await db.user.create({
       data: {
         email: secondEmail,
         emailNormalized: secondEmail,
-        displayName: 'Segundo administrador fictício',
+        displayName: 'Segundo QA fictício',
+        functionalRole: 'QA',
         passwordHash: syntheticHash,
       },
       select: { id: true },
     });
-    await db.userRole.create({
-      data: {
-        userId: second.id,
-        roleId: role.id,
-        grantedById: initialAdmin.id,
-      },
-    });
-
     const security = new SessionSecurity();
     const auth = new AuthService(
       db,
@@ -182,21 +174,19 @@ describe('Etapa 03: administração no PostgreSQL descartável', () => {
       actor(db, security, second.id),
     ]);
     const decision = {
-      effect: 'DENY',
-      expectedEffect: 'NONE',
-      reason: 'ACCESS_REVIEW',
+      role: 'VIS',
+      expectedRole: 'QA',
+      reason: 'ROLE_CHANGE',
     } as const;
     const restrictions = await Promise.allSettled([
-      service.updatePermission(
+      service.replaceProfile(
         firstActor.request('PUT'),
-        secondActor.id,
-        'admin.users.read',
+        firstActor.id,
         decision,
       ),
-      service.updatePermission(
+      service.replaceProfile(
         secondActor.request('PUT'),
-        firstActor.id,
-        'admin.roles.read',
+        secondActor.id,
         decision,
       ),
     ]);
@@ -209,7 +199,7 @@ describe('Etapa 03: administração no PostgreSQL descartável', () => {
     );
     expect(denied?.reason).toMatchObject({ status: 409 });
     const complete =
-      restrictions[0]?.status === 'fulfilled' ? firstActor : secondActor;
+      restrictions[0]?.status === 'rejected' ? firstActor : secondActor;
     const partial = complete === firstActor ? secondActor : firstActor;
 
     await expect(
@@ -221,18 +211,26 @@ describe('Etapa 03: administração no PostgreSQL descartável', () => {
       ),
     ).rejects.toMatchObject({ status: 409 });
     await expect(
-      service.replaceRoles(partial.request('PUT'), complete.id, {
-        roleCodes: [],
-        expectedRoleCodes: ['ADM'],
+      service.replaceProfile(partial.request('PUT'), partial.id, {
+        role: 'QA',
+        expectedRole: 'VIS',
         reason: 'ROLE_CHANGE',
       }),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({ status: 403 });
     expect(await loadAuthorization(db, complete.id)).toMatchObject({
-      roleCodes: ['ADM'],
-      capabilities: expect.arrayContaining([
-        'admin.users.read',
-        'admin.roles.read',
-      ]),
+      role: 'QA',
+    });
+    expect(await loadAuthorization(db, partial.id)).toEqual({
+      role: 'VIS',
+      capabilities: [],
+    });
+    await service.replaceProfile(complete.request('PUT'), partial.id, {
+      role: 'QA',
+      expectedRole: 'VIS',
+      reason: 'ROLE_CHANGE',
+    });
+    expect(await loadAuthorization(db, partial.id)).toMatchObject({
+      role: 'QA',
     });
     expect(
       (await db.user.findUniqueOrThrow({ where: { id: complete.id } }))

@@ -188,4 +188,96 @@ describe('Esquema de projetos e requisitos em PostgreSQL descartável', () => {
       }),
     ).toEqual(record);
   });
+
+  it('limita itens planejados a um por cenário e ciclo, com referências do mesmo projeto', async () => {
+    const owner = await actor();
+    const project = await database.project.create({
+      data: projectData(owner.id),
+    });
+    const other = await database.project.create({
+      data: projectData(owner.id),
+    });
+    const plan = await database.testPlan.create({
+      data: {
+        projectId: project.id,
+        name: 'Plano de integridade',
+        cycles: { create: {} },
+      },
+      include: { cycles: true },
+    });
+    const foreignPlan = await database.testPlan.create({
+      data: { projectId: other.id, name: 'Plano fora do escopo' },
+    });
+    const foreignSuite = await database.testSuite.create({
+      data: {
+        projectId: other.id,
+        planId: foreignPlan.id,
+        name: 'Suíte externa',
+        position: 0,
+      },
+    });
+    const suite = await database.testSuite.create({
+      data: {
+        projectId: project.id,
+        planId: plan.id,
+        name: 'Suíte local',
+        position: 0,
+      },
+    });
+    await expect(
+      database.testSuite.update({
+        where: { id: suite.id },
+        data: { parentId: foreignSuite.id },
+      }),
+    ).rejects.toThrow();
+
+    const fixture = {
+      serial: 1n,
+      title: 'Cenário sintético',
+      description: 'Verificação de escopo',
+      format: 'TRADITIONAL' as const,
+      classificationCode: 'FUNCTIONAL',
+      classificationLabel: 'Funcional',
+      createdById: owner.id,
+    };
+    const scenario = await database.testCase.create({
+      data: { ...fixture, projectId: project.id },
+    });
+    const foreign = await database.testCase.create({
+      data: { ...fixture, projectId: other.id },
+    });
+    const data = {
+      projectId: project.id,
+      planId: plan.id,
+      cycleId: plan.cycles[0]!.id,
+      caseId: scenario.id,
+    };
+    const item = await database.testPlanItem.create({ data });
+    await expect(database.testPlanItem.create({ data })).rejects.toMatchObject({
+      code: 'P2002',
+    });
+    await expect(
+      database.testPlanItem.create({ data: { ...data, caseId: foreign.id } }),
+    ).rejects.toThrow();
+    await expect(
+      database.testSuiteItem.create({
+        data: {
+          projectId: other.id,
+          planId: foreignPlan.id,
+          suiteId: foreignSuite.id,
+          itemId: item.id,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      database.testSuiteItem.create({
+        data: {
+          projectId: project.id,
+          planId: plan.id,
+          suiteId: suite.id,
+          itemId: item.id,
+        },
+      }),
+    ).resolves.toMatchObject({ itemId: item.id });
+  });
 });

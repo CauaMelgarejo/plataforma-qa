@@ -48,7 +48,12 @@ export function StatusIndicator({
   children,
 }: StatusIndicatorProps) {
   return (
-    <Badge icon={icon} role={announce ? 'status' : undefined} tone={tone}>
+    <Badge
+      data-status=""
+      icon={icon}
+      role={announce ? 'status' : undefined}
+      tone={tone}
+    >
       {!icon && <span aria-hidden="true" className="ds-status-dot" />}
       {children}
     </Badge>

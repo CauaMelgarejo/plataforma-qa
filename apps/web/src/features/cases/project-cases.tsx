@@ -1,5 +1,7 @@
 'use client';
 
+import { DataTable } from '@/components/data/table';
+import { StatusIndicator } from '@/components/feedback/states';
 import { useRouter } from 'next/navigation';
 import { EmptyState } from '@/components/feedback/states';
 import { Badge, Button, Card, Link } from '@/components/ui/primitives';
@@ -15,8 +17,10 @@ import {
   Listing,
   Resource,
   pagePath,
+  ProjectRecord,
 } from '@/features/projects/resources';
 import { CaseEditor } from './case-editor';
+import { RestoreListPosition } from '@/features/identity/list-position';
 import { CaseRequirements } from './case-links';
 import {
   caseFormats,
@@ -51,29 +55,33 @@ const eventLabels: Record<string, string> = {
   'requirement.unlinked': 'Requisito desvinculado',
 };
 
-function CaseHistory({ path, revision }: { path: string; revision: string }) {
+export function CaseHistory({
+  path,
+  revision,
+}: {
+  path: string;
+  revision: string;
+}) {
   return (
     <details>
       <summary>Histórico do cenário</summary>
       <Listing<History> path={path + '/history'} revision={revision}>
         {(rows) =>
           rows.length ? (
-            <ol className="qa-project-list">
+            <ol className="qa-list-rows qa-history">
               {rows.map((event) => (
-                <li key={event.id}>
-                  <Card>
-                    <p>
-                      <strong>{eventLabels[event.event] ?? event.event}</strong>
-                    </p>
-                    <p>
-                      {showDate(event.occurredAt)} · Revisão {event.revision}
-                    </p>
-                    <p>Autor: {event.actorId}</p>
-                    <details>
-                      <summary>Consultar campos registrados</summary>
-                      <pre>{JSON.stringify(event.changes, null, 2)}</pre>
-                    </details>
-                  </Card>
+                <li key={event.id} className="qa-record-row">
+                  <p>
+                    <strong>{eventLabels[event.event] ?? event.event}</strong>
+                  </p>
+                  <p>
+                    {showDate(event.occurredAt)} · Revisão {event.revision}
+                  </p>
+                  <p>Autor: {event.actorId}</p>
+                  <details>
+                    <summary>Consultar campos registrados</summary>
+                    <pre>{JSON.stringify(event.changes, null, 2)}</pre>
+                  </details>
                 </li>
               ))}
             </ol>
@@ -86,25 +94,32 @@ function CaseHistory({ path, revision }: { path: string; revision: string }) {
   );
 }
 
-function CaseOverview({
+export function CaseOverview({
   scenario,
   page,
+  contextual = false,
 }: {
   scenario: TestCase;
   page: string;
+  contextual?: boolean;
 }) {
   return (
     <>
-      <Card heading={scenario.title} className="qa-case-content">
+      <Card className="qa-case-content">
+        {contextual ? (
+          <h3>{scenario.title}</h3>
+        ) : (
+          <h1 tabIndex={-1}>{scenario.title}</h1>
+        )}
         <div className="qa-actions">
           <span>{scenario.code}</span>
-          <Badge>{caseStateLabel(scenario.state)}</Badge>
+          <StatusIndicator>{caseStateLabel(scenario.state)}</StatusIndicator>
           <Badge>
             {caseFormats.find(({ id }) => id === scenario.format)?.label}
           </Badge>
         </div>
         <p className="qa-case-text">{scenario.description}</p>
-        <dl>
+        <dl className="qa-case-metadata">
           <dt>Classificação</dt>
           <dd>{scenario.classificationLabel}</dd>
           <dt>Prioridade</dt>
@@ -205,14 +220,19 @@ function CaseDetail({
   const listPage = page + '/cenarios';
   const query = caseQuery(search, back);
   const detailPage = listPage + '/' + encodeURIComponent(id);
+  const returnToList = search.centerBack ?? listPage + query;
 
   return (
     <>
       <Link
         className="qa-case-target"
-        href={(edit ? detailPage : listPage) + query}
+        href={edit ? detailPage + query : returnToList}
       >
-        {edit ? 'Voltar ao cenário' : 'Voltar aos cenários'}
+        {edit
+          ? 'Voltar ao cenário'
+          : search.centerBack
+            ? 'Voltar à Central de Testes'
+            : 'Voltar aos cenários'}
       </Link>
       <Resource<TestCase> path={path}>
         {(scenario, refresh) => {
@@ -222,10 +242,11 @@ function CaseDetail({
           if (edit)
             return editable ? (
               <>
-                <h2>Editar cenário</h2>
+                <h1 tabIndex={-1}>Editar cenário</h1>
                 <CaseEditor
                   api={api + '/cases'}
                   scenario={scenario}
+                  cancel={detailPage + query}
                   after={() => router.replace(detailPage + query)}
                 />
               </>
@@ -236,49 +257,52 @@ function CaseDetail({
           return (
             <>
               <CaseOverview scenario={scenario} page={page} />
-              {editable && (
-                <Link
-                  className="qa-case-target"
-                  href={detailPage + '/editar' + query}
-                >
-                  Editar cenário
-                </Link>
-              )}
-              {writable && (
-                <>
-                  {scenario.state === 'DRAFT' && (
+              <div className="qa-actions qa-case-actions">
+                {editable && (
+                  <Link
+                    className="qa-case-target"
+                    href={detailPage + '/editar' + query}
+                  >
+                    Editar cenário
+                  </Link>
+                )}
+                {writable && (
+                  <>
+                    {scenario.state === 'DRAFT' && (
+                      <ActionForm
+                        method="POST"
+                        path={path + '/approve'}
+                        label="Aprovar cenário"
+                        confirm="Aprovar este cenário com os passos informados?"
+                        build={() => ({ expectedRevision: scenario.revision })}
+                        after={refresh}
+                      />
+                    )}
                     <ActionForm
                       method="POST"
-                      path={path + '/approve'}
-                      label="Aprovar cenário"
-                      confirm="Aprovar este cenário com os passos informados?"
+                      secondary
+                      path={
+                        path +
+                        (scenario.state === 'ARCHIVED'
+                          ? '/reactivate'
+                          : '/archive')
+                      }
+                      label={
+                        scenario.state === 'ARCHIVED'
+                          ? 'Reativar como Rascunho'
+                          : 'Arquivar cenário'
+                      }
+                      confirm={
+                        scenario.state === 'ARCHIVED'
+                          ? 'Reativar este cenário como Rascunho?'
+                          : 'Arquivar este cenário? Ele continuará disponível para consulta.'
+                      }
                       build={() => ({ expectedRevision: scenario.revision })}
                       after={refresh}
                     />
-                  )}
-                  <ActionForm
-                    method="POST"
-                    path={
-                      path +
-                      (scenario.state === 'ARCHIVED'
-                        ? '/reactivate'
-                        : '/archive')
-                    }
-                    label={
-                      scenario.state === 'ARCHIVED'
-                        ? 'Reativar como Rascunho'
-                        : 'Arquivar cenário'
-                    }
-                    confirm={
-                      scenario.state === 'ARCHIVED'
-                        ? 'Reativar este cenário como Rascunho?'
-                        : 'Arquivar este cenário? Ele continuará disponível para consulta.'
-                    }
-                    build={() => ({ expectedRevision: scenario.revision })}
-                    after={refresh}
-                  />
-                </>
-              )}
+                  </>
+                )}
+              </div>
               <CaseRequirements
                 api={api}
                 page={page}
@@ -320,12 +344,18 @@ export function ProjectCases({
   if (parts[1] === 'novo')
     return writable ? (
       <>
-        <h2>Novo cenário</h2>
-        <Link className="qa-case-target" href={listPage + query}>
-          Voltar aos cenários
+        <h1 tabIndex={-1}>Novo cenário</h1>
+        <Link
+          className="qa-case-target"
+          href={search.centerBack ?? listPage + query}
+        >
+          {search.centerBack
+            ? 'Voltar à Central de Testes'
+            : 'Voltar aos cenários'}
         </Link>
         <CaseEditor
           api={path}
+          cancel={search.centerBack ?? listPage + query}
           after={(value) => {
             const id = (value as TestCase).id;
             if (id) router.replace(listPage + '/' + id + query);
@@ -339,7 +369,7 @@ export function ProjectCases({
   if (parts[1] === 'configuracoes')
     return configurable ? (
       <>
-        <h2>Configurações de cenários</h2>
+        <h1 tabIndex={-1}>Configurações de cenários</h1>
         <Link className="qa-case-target" href={listPage + query}>
           Voltar aos cenários
         </Link>
@@ -362,19 +392,30 @@ export function ProjectCases({
 
   return (
     <>
-      <h2>Cenários de teste</h2>
-      <div className="qa-actions">
-        {writable && (
-          <Link href={listPage + '/novo' + query}>Novo cenário</Link>
-        )}
-        {configurable && (
-          <Link href={listPage + '/configuracoes' + query}>
-            Configurações de cenários
-          </Link>
-        )}
+      <div className="qa-section-header">
+        <div>
+          <h1 tabIndex={-1}>Cenários de teste</h1>
+          <p>
+            Organize os testes do projeto e vincule os cenários aos requisitos
+            que eles cobrem.
+          </p>
+        </div>
+        <div className="qa-actions">
+          {writable && (
+            <Link appearance="primary" href={listPage + '/novo' + query}>
+              Novo cenário
+            </Link>
+          )}
+          {configurable && (
+            <Link href={listPage + '/configuracoes' + query}>
+              Configurações de cenários
+            </Link>
+          )}
+        </div>
       </div>
       <form
-        className="qa-form"
+        className="qa-form qa-filter-bar"
+        aria-label="Filtros de cenários"
         action={listPage}
         key={search.s + ':' + search.state}
       >
@@ -382,6 +423,7 @@ export function ProjectCases({
         <Field
           name="s"
           label="Buscar por título ou código"
+          type="search"
           value={search.s}
           maxLength={120}
         />
@@ -404,28 +446,52 @@ export function ProjectCases({
       >
         {({ items, nextCursor }) => (
           <>
+            <RestoreListPosition />
             {items.length ? (
-              <ul className="qa-project-list">
-                {items.map((scenario) => (
-                  <li key={scenario.id}>
-                    <Card>
-                      <div className="qa-actions">
-                        <Link href={listPage + '/' + scenario.id + query}>
-                          {scenario.code} · {scenario.title}
-                        </Link>
-                        <Badge>{caseStateLabel(scenario.state)}</Badge>
-                      </div>
-                      <p>
-                        {scenario.classificationLabel} ·{' '}
-                        {
-                          caseFormats.find(({ id }) => id === scenario.format)
-                            ?.label
+              <DataTable
+                caption="Cenários de teste"
+                rows={items}
+                rowKey={(scenario) => scenario.id}
+                columns={[
+                  {
+                    id: 'record',
+                    header: 'Código e título',
+                    isRowHeader: true,
+                    cell: (scenario) => (
+                      <ProjectRecord
+                        href={listPage + '/' + scenario.id + query}
+                        title={scenario.title}
+                        code={scenario.code}
+                      />
+                    ),
+                  },
+                  {
+                    id: 'classification',
+                    header: 'Classificação',
+                    cell: (scenario) => scenario.classificationLabel,
+                  },
+                  {
+                    id: 'format',
+                    header: 'Formato',
+                    cell: (scenario) =>
+                      caseFormats.find(({ id }) => id === scenario.format)
+                        ?.label,
+                  },
+                  {
+                    id: 'state',
+                    header: 'Situação',
+                    cell: (scenario) => (
+                      <StatusIndicator
+                        tone={
+                          scenario.state === 'APPROVED' ? 'success' : 'neutral'
                         }
-                      </p>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
+                      >
+                        {caseStateLabel(scenario.state)}
+                      </StatusIndicator>
+                    ),
+                  },
+                ]}
+              />
             ) : (
               <EmptyState title="Nenhum cenário encontrado" />
             )}

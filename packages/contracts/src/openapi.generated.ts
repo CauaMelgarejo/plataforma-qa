@@ -198,7 +198,7 @@ export interface paths {
         /** Consultar convites conforme permissão de leitura */
         get: operations["listIdentityInvitations"];
         put?: never;
-        /** Emitir ou receber solicitação delegada de convite */
+        /** Emitir convite */
         post: operations["issueIdentityInvitation"];
         delete?: never;
         options?: never;
@@ -371,39 +371,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/{userId}/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getUserRoles"];
-        put: operations["replaceUserRoles"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{userId}/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getUserPermissions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{userId}/permissions/{permissionCode}": {
+    "/api/v1/users/{userId}/profile": {
         parameters: {
             query?: never;
             header?: never;
@@ -411,7 +379,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["updateUserPermission"];
+        put: operations["replaceUserProfile"];
         post?: never;
         delete?: never;
         options?: never;
@@ -494,54 +462,6 @@ export interface paths {
         put: operations["addTeamMember"];
         post?: never;
         delete: operations["removeTeamMember"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listRoles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/roles/{roleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getRole"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listPermissions"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1347,6 +1267,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/test-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTestPlans"];
+        put?: never;
+        post: operations["createTestPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTestPlanningLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTestPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTestPlan"];
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transitionTestPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/suites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createTestSuite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/suites/{suiteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTestSuite"];
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/suites/{suiteId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["moveTestSuite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/suites/{suiteId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveTestSuite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTestPlanCases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/suites/{suiteId}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTestSuiteCases"];
+        put: operations["setTestSuiteCases"];
+        post: operations["createTestSuiteCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-plans/{planId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTestPlanHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-executions/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getExecutionWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listExecutionAttempts"];
+        put?: never;
+        post: operations["startExecutionAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/test-executions/{executionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getExecutionAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateExecutionAttempt"];
+        trace?: never;
+    };
+    "/api/v1/test-executions/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getActiveExecutionClock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1392,7 +1552,8 @@ export interface components {
             /** Format: email */
             email: string;
             displayName: string;
-            roleCodes: ("ADM" | "LQA" | "QA" | "DEV" | "LD" | "VIS")[];
+            /** @enum {string|null} */
+            role: "QA" | "VIS" | null;
             capabilities: string[];
         };
         SessionPageResponse: {
@@ -1422,6 +1583,8 @@ export interface components {
             newPassword: string;
         };
         InvitationResponse: {
+            /** @enum {string} */
+            role: "QA" | "VIS";
             /** Format: uuid */
             id: string;
             /** Format: email */
@@ -1442,13 +1605,31 @@ export interface components {
             /** Format: uuid */
             nextCursor: string | null;
         };
+        IssueInvitationInput: {
+            /** Format: email */
+            email: string;
+            /**
+             * @default VIS
+             * @enum {string}
+             */
+            role: "QA" | "VIS";
+        };
         AcceptInvitationInput: {
             token: string;
             displayName: string;
             /** Format: password */
             password: string;
         };
+        UserAssociationResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         UserSummaryResponse: {
+            /** @enum {string} */
+            role: "QA" | "VIS";
+            teams: components["schemas"]["UserAssociationResponse"][];
+            projects: components["schemas"]["UserAssociationResponse"][];
             /** Format: uuid */
             id: string;
             /** Format: email */
@@ -1472,30 +1653,13 @@ export interface components {
             /** @enum {string} */
             reason: "ACCESS_REVIEW" | "ACCESS_RESTORED" | "SECURITY_RESPONSE" | "ROLE_CHANGE" | "TEAM_REORGANIZATION";
         };
-        UserRolesResponse: {
-            roleCodes: ("ADM" | "LQA" | "QA" | "DEV" | "LD" | "VIS")[];
-        };
-        ReplaceUserRolesInput: {
-            /** @enum {string} */
-            reason: "ACCESS_REVIEW" | "ACCESS_RESTORED" | "SECURITY_RESPONSE" | "ROLE_CHANGE" | "TEAM_REORGANIZATION";
-            roleCodes: ("ADM" | "LQA" | "QA" | "DEV" | "LD" | "VIS")[];
-            expectedRoleCodes: ("ADM" | "LQA" | "QA" | "DEV" | "LD" | "VIS")[];
-        };
-        UserPermissionResponse: {
-            permissionCode: string;
-            /** @enum {string} */
-            effect: "ALLOW" | "DENY";
-        };
-        UserPermissionsResponse: {
-            items: components["schemas"]["UserPermissionResponse"][];
-        };
-        UpdateUserPermissionInput: {
+        ReplaceUserProfileInput: {
             /** @enum {string} */
             reason: "ACCESS_REVIEW" | "ACCESS_RESTORED" | "SECURITY_RESPONSE" | "ROLE_CHANGE" | "TEAM_REORGANIZATION";
             /** @enum {string} */
-            effect: "ALLOW" | "DENY" | "NONE";
+            role: "QA" | "VIS";
             /** @enum {string} */
-            expectedEffect: "ALLOW" | "DENY" | "NONE";
+            expectedRole: "QA" | "VIS";
         };
         TeamResponse: {
             /** Format: uuid */
@@ -1529,26 +1693,6 @@ export interface components {
         TeamMembersPageResponse: {
             items: components["schemas"]["TeamMemberResponse"][];
             nextCursor: string | null;
-        };
-        RoleResponse: {
-            /** @enum {string} */
-            code: "ADM" | "LQA" | "QA" | "DEV" | "LD" | "VIS";
-            label: string;
-            permissionCodes: string[];
-        };
-        RolesResponse: {
-            items: components["schemas"]["RoleResponse"][];
-        };
-        PermissionResponse: {
-            code: string;
-            resource: string;
-            operation: string;
-            /** @enum {string} */
-            scope: "GLOBAL";
-            individuallyGrantable: boolean;
-        };
-        PermissionsResponse: {
-            items: components["schemas"]["PermissionResponse"][];
         };
         RequirementResponse: {
             /** Format: uuid */
@@ -2741,7 +2885,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EmailInput"];
+                "application/json": components["schemas"]["IssueInvitationInput"];
             };
         };
         responses: {
@@ -2751,15 +2895,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvitationResponse"];
-                };
-            };
-            /** @description Recebimento uniforme para emissor delegado sem consulta de usuários. */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NoticeResponse"];
                 };
             };
             401: {
@@ -3573,60 +3708,7 @@ export interface operations {
             };
         };
     };
-    getUserRoles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserRolesResponse"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-        };
-    };
-    replaceUserRoles: {
+    replaceUserProfile: {
         parameters: {
             query?: never;
             header: {
@@ -3639,126 +3721,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReplaceUserRolesInput"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-        };
-    };
-    getUserPermissions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserPermissionsResponse"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-        };
-    };
-    updateUserPermission: {
-        parameters: {
-            query?: never;
-            header: {
-                "X-CSRF-Token": string;
-            };
-            path: {
-                userId: string;
-                permissionCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateUserPermissionInput"];
+                "application/json": components["schemas"]["ReplaceUserProfileInput"];
             };
         };
         responses: {
@@ -4262,145 +4225,6 @@ export interface operations {
                 };
             };
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-        };
-    };
-    listRoles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RolesResponse"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-        };
-    };
-    getRole: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                roleCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleResponse"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-        };
-    };
-    listPermissions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PermissionsResponse"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5898,7 +5722,8 @@ export interface operations {
                             /** Format: date-time */
                             endedAt: string | null;
                             isManager: boolean;
-                            roleCodes: ("ADM" | "LQA" | "QA" | "LD" | "DEV" | "VIS")[];
+                            /** @enum {string} */
+                            role: "QA" | "VIS";
                             projectRevision: string;
                         }[];
                         nextCursor: string | null;
@@ -5976,7 +5801,8 @@ export interface operations {
                         /** Format: date-time */
                         endedAt: string | null;
                         isManager: boolean;
-                        roleCodes: ("ADM" | "LQA" | "QA" | "LD" | "DEV" | "VIS")[];
+                        /** @enum {string} */
+                        role: "QA" | "VIS";
                         projectRevision: string;
                     };
                 };
@@ -6128,7 +5954,8 @@ export interface operations {
                         /** Format: date-time */
                         endedAt: string | null;
                         isManager: boolean;
-                        roleCodes: ("ADM" | "LQA" | "QA" | "LD" | "DEV" | "VIS")[];
+                        /** @enum {string} */
+                        role: "QA" | "VIS";
                         projectRevision: string;
                     };
                 };
@@ -6200,7 +6027,8 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             label: string;
-                            roleCodes: ("ADM" | "LQA" | "QA" | "LD" | "DEV" | "VIS")[];
+                            /** @enum {string} */
+                            role: "QA" | "VIS";
                         }[];
                         nextCursor: string | null;
                     };
@@ -8534,6 +8362,7 @@ export interface operations {
                     }[];
                     expectedRevision: string;
                     confirmedFormatChange?: boolean;
+                    approve?: boolean;
                 };
             };
         };
@@ -9284,6 +9113,1972 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    listTestPlans: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                s?: string;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            description: string | null;
+                            /** @enum {string} */
+                            state: "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED";
+                            revision: string;
+                            /** Format: uuid */
+                            cycleId: string;
+                            suiteCount: number;
+                            plannedCount: number;
+                            associationCount: number;
+                        }[];
+                        nextCursor: string | null;
+                        totalCount: number;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    createTestPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    description?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        description: string | null;
+                        /** @enum {string} */
+                        state: "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED";
+                        revision: string;
+                        /** Format: uuid */
+                        cycleId: string;
+                        suiteCount: number;
+                        plannedCount: number;
+                        associationCount: number;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    listTestPlanningLibrary: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                s?: string;
+                moduleId?: string;
+                classification?: string;
+                priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                complexity?: string;
+                state?: "DRAFT" | "APPROVED" | "ARCHIVED";
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            title: string;
+                            /** @enum {string} */
+                            state: "DRAFT" | "APPROVED" | "ARCHIVED";
+                            requirementCount: number;
+                            /** Format: uuid */
+                            moduleId: string | null;
+                            classificationCode: string;
+                            classificationLabel: string;
+                            complexity: number;
+                            /** @enum {string} */
+                            priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    getTestPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        description: string | null;
+                        /** @enum {string} */
+                        state: "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED";
+                        revision: string;
+                        /** Format: uuid */
+                        cycleId: string;
+                        suiteCount: number;
+                        plannedCount: number;
+                        associationCount: number;
+                        suites: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            parentId: string | null;
+                            name: string;
+                            position: number;
+                            archived: boolean;
+                            plannedCount: number;
+                        }[];
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    updateTestPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    name: string;
+                    description?: string | null;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    transitionTestPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    /** @enum {string} */
+                    state: "DRAFT" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED";
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    createTestSuite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    name: string;
+                    /** Format: uuid */
+                    parentId?: string | null;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    updateTestSuite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+                suiteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    moveTestSuite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+                suiteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    /** Format: uuid */
+                    parentId: string | null;
+                    position: number;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    archiveTestSuite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+                suiteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    listTestPlanCases: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                s?: string;
+                moduleId?: string;
+                classification?: string;
+                priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                complexity?: string;
+                state?: "DRAFT" | "APPROVED" | "ARCHIVED";
+            };
+            header?: never;
+            path: {
+                projectId: string;
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            title: string;
+                            /** @enum {string} */
+                            state: "DRAFT" | "APPROVED" | "ARCHIVED";
+                            requirementCount: number;
+                            /** Format: uuid */
+                            moduleId: string | null;
+                            classificationCode: string;
+                            classificationLabel: string;
+                            complexity: number;
+                            /** @enum {string} */
+                            priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    listTestSuiteCases: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                s?: string;
+                moduleId?: string;
+                classification?: string;
+                priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                complexity?: string;
+                state?: "DRAFT" | "APPROVED" | "ARCHIVED";
+            };
+            header?: never;
+            path: {
+                projectId: string;
+                planId: string;
+                suiteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            title: string;
+                            /** @enum {string} */
+                            state: "DRAFT" | "APPROVED" | "ARCHIVED";
+                            requirementCount: number;
+                            /** Format: uuid */
+                            moduleId: string | null;
+                            classificationCode: string;
+                            classificationLabel: string;
+                            complexity: number;
+                            /** @enum {string} */
+                            priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    setTestSuiteCases: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+                suiteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    reason?: string;
+                    caseIds: string[];
+                    linked: boolean;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    createTestSuiteCase: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                planId: string;
+                suiteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: string;
+                    /** Format: uuid */
+                    requestId: string;
+                    /** @default false */
+                    approve?: boolean;
+                    requirementIds?: string[];
+                    scenario: {
+                        title: string;
+                        description: string;
+                        /** @enum {string} */
+                        format: "TRADITIONAL" | "BDD";
+                        classificationCode: string;
+                        /**
+                         * @default MEDIUM
+                         * @enum {string}
+                         */
+                        priority?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                        /** @default 1 */
+                        complexity?: number;
+                        /** Format: uuid */
+                        moduleId?: string | null;
+                        /** Format: uuid */
+                        responsibleId?: string | null;
+                        preconditions?: string | null;
+                        testData?: string | null;
+                        /** @default [] */
+                        steps?: {
+                            /** Format: uuid */
+                            id?: string;
+                            action?: string;
+                            expected?: string;
+                            /** @enum {string} */
+                            keyword?: "GIVEN" | "WHEN" | "THEN" | "AND" | "BUT";
+                            text?: string;
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        code: string;
+                        /** Format: uuid */
+                        projectId: string;
+                        /** Format: uuid */
+                        moduleId: string | null;
+                        title: string;
+                        description: string;
+                        /** @enum {string} */
+                        format: "TRADITIONAL" | "BDD";
+                        classificationCode: string;
+                        classificationLabel: string;
+                        /** @enum {string} */
+                        priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+                        complexity: number;
+                        preconditions: string | null;
+                        /** Format: uuid */
+                        responsibleId: string | null;
+                        testData: string | null;
+                        /** @enum {string} */
+                        state: "DRAFT" | "APPROVED" | "ARCHIVED";
+                        revision: string;
+                        /** Format: uuid */
+                        createdById: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        steps: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            action: string | null;
+                            expected: string | null;
+                            /** @enum {string|null} */
+                            keyword: "GIVEN" | "WHEN" | "THEN" | "AND" | "BUT" | null;
+                            text: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    listTestPlanHistory: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                s?: string;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            action: string;
+                            /** Format: date-time */
+                            occurredAt: string;
+                            actor: string | null;
+                            metadata: {
+                                [key: string]: unknown;
+                            };
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    getExecutionWorkspace: {
+        parameters: {
+            query?: {
+                planId?: string;
+                suiteId?: string;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            caseId: string;
+                            /** Format: uuid */
+                            itemId: string | null;
+                            code: string;
+                            title: string;
+                            priority: string;
+                            state: string;
+                            /** Format: uuid */
+                            assigneeId: string | null;
+                            assignee: string | null;
+                            /** Format: uuid */
+                            suiteId: string | null;
+                            /** @enum {string} */
+                            result: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                            latestElapsedMs: number | null;
+                            /** Format: uuid */
+                            activeId: string | null;
+                            /** @enum {string|null} */
+                            activeState: "RUNNING" | "PAUSED" | "FINISHED" | "CANCELED" | null;
+                            historyCount: number;
+                        }[];
+                        metrics: {
+                            planned: number;
+                            approved: number;
+                            failed: number;
+                            blocked: number;
+                            pending: number;
+                            inProgress: number;
+                            conclusiveCoverage: number | null;
+                            approvalRate: number | null;
+                            failureRate: number | null;
+                            blockedRate: number | null;
+                            validatedCoverage: number | null;
+                        };
+                        suiteMetrics: {
+                            planned: number;
+                            approved: number;
+                            failed: number;
+                            blocked: number;
+                            pending: number;
+                            inProgress: number;
+                            conclusiveCoverage: number | null;
+                            approvalRate: number | null;
+                            failureRate: number | null;
+                            blockedRate: number | null;
+                            validatedCoverage: number | null;
+                        } | null;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    listExecutionAttempts: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                planId?: string;
+                suiteId?: string;
+                itemId?: string;
+                caseId?: string;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            caseId: string;
+                            /** Format: uuid */
+                            itemId: string | null;
+                            /** Format: uuid */
+                            planId: string | null;
+                            /** Format: uuid */
+                            cycleId: string | null;
+                            /** Format: uuid */
+                            suiteId: string | null;
+                            /** @enum {string} */
+                            state: "RUNNING" | "PAUSED" | "FINISHED" | "CANCELED";
+                            /** @enum {string} */
+                            calculatedResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                            /** @enum {string|null} */
+                            finalResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED" | null;
+                            /** Format: uuid */
+                            actorId: string;
+                            actor: string;
+                            /** Format: uuid */
+                            assigneeId: string;
+                            assignee: string;
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            finishedAt: string | null;
+                            elapsedMs: number;
+                            code: string;
+                            title: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    startExecutionAttempt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    caseId: string;
+                    /** Format: uuid */
+                    itemId?: string;
+                    /** Format: uuid */
+                    suiteId?: string;
+                    /** Format: uuid */
+                    requestId: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        caseId: string;
+                        /** Format: uuid */
+                        itemId: string | null;
+                        /** Format: uuid */
+                        planId: string | null;
+                        /** Format: uuid */
+                        cycleId: string | null;
+                        /** Format: uuid */
+                        suiteId: string | null;
+                        /** @enum {string} */
+                        state: "RUNNING" | "PAUSED" | "FINISHED" | "CANCELED";
+                        /** @enum {string} */
+                        calculatedResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                        /** @enum {string|null} */
+                        finalResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED" | null;
+                        /** Format: uuid */
+                        actorId: string;
+                        actor: string;
+                        /** Format: uuid */
+                        assigneeId: string;
+                        assignee: string;
+                        /** Format: date-time */
+                        startedAt: string;
+                        /** Format: date-time */
+                        finishedAt: string | null;
+                        elapsedMs: number;
+                        code: string;
+                        title: string;
+                        revision: number;
+                        notes: string;
+                        idleMinutes: number | null;
+                        /** Format: date-time */
+                        serverNow: string;
+                        /** Format: date-time */
+                        startedRunningAt: string | null;
+                        /** Format: date-time */
+                        idleDeadline: string | null;
+                        steps: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            action: string | null;
+                            expected: string | null;
+                            keyword: string | null;
+                            text: string | null;
+                            /** @enum {string} */
+                            result: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                            actual: string;
+                            notes: string;
+                        }[];
+                        snapshot: {
+                            /** Format: uuid */
+                            caseId: string;
+                            revision: number;
+                            code: string;
+                            title: string;
+                            description: string;
+                            preconditions: string | null;
+                            testData: string | null;
+                            /** @enum {string} */
+                            format: "TRADITIONAL" | "BDD";
+                            classification: string;
+                            priority: string;
+                            complexity: number;
+                            project: string;
+                            plan: string | null;
+                            suite: string | null;
+                            requirements: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                title: string;
+                            }[];
+                            steps: {
+                                /** Format: uuid */
+                                id: string;
+                                position: number;
+                                action: string | null;
+                                expected: string | null;
+                                keyword: string | null;
+                                text: string | null;
+                            }[];
+                        };
+                        history: {
+                            action: string;
+                            /** Format: date-time */
+                            occurredAt: string;
+                            /** Format: uuid */
+                            actorId: string;
+                            metadata: unknown;
+                        }[];
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    getExecutionAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                executionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        caseId: string;
+                        /** Format: uuid */
+                        itemId: string | null;
+                        /** Format: uuid */
+                        planId: string | null;
+                        /** Format: uuid */
+                        cycleId: string | null;
+                        /** Format: uuid */
+                        suiteId: string | null;
+                        /** @enum {string} */
+                        state: "RUNNING" | "PAUSED" | "FINISHED" | "CANCELED";
+                        /** @enum {string} */
+                        calculatedResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                        /** @enum {string|null} */
+                        finalResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED" | null;
+                        /** Format: uuid */
+                        actorId: string;
+                        actor: string;
+                        /** Format: uuid */
+                        assigneeId: string;
+                        assignee: string;
+                        /** Format: date-time */
+                        startedAt: string;
+                        /** Format: date-time */
+                        finishedAt: string | null;
+                        elapsedMs: number;
+                        code: string;
+                        title: string;
+                        revision: number;
+                        notes: string;
+                        idleMinutes: number | null;
+                        /** Format: date-time */
+                        serverNow: string;
+                        /** Format: date-time */
+                        startedRunningAt: string | null;
+                        /** Format: date-time */
+                        idleDeadline: string | null;
+                        steps: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            action: string | null;
+                            expected: string | null;
+                            keyword: string | null;
+                            text: string | null;
+                            /** @enum {string} */
+                            result: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                            actual: string;
+                            notes: string;
+                        }[];
+                        snapshot: {
+                            /** Format: uuid */
+                            caseId: string;
+                            revision: number;
+                            code: string;
+                            title: string;
+                            description: string;
+                            preconditions: string | null;
+                            testData: string | null;
+                            /** @enum {string} */
+                            format: "TRADITIONAL" | "BDD";
+                            classification: string;
+                            priority: string;
+                            complexity: number;
+                            project: string;
+                            plan: string | null;
+                            suite: string | null;
+                            requirements: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                title: string;
+                            }[];
+                            steps: {
+                                /** Format: uuid */
+                                id: string;
+                                position: number;
+                                action: string | null;
+                                expected: string | null;
+                                keyword: string | null;
+                                text: string | null;
+                            }[];
+                        };
+                        history: {
+                            action: string;
+                            /** Format: date-time */
+                            occurredAt: string;
+                            /** Format: uuid */
+                            actorId: string;
+                            metadata: unknown;
+                        }[];
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    updateExecutionAttempt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                projectId: string;
+                executionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "save";
+                    step?: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        result: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                        actual: string;
+                        notes: string;
+                    };
+                    notes?: string;
+                    idleMinutes?: number | null;
+                } | {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "pause" | "resume" | "heartbeat";
+                } | {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "cancel";
+                    reason: string;
+                } | {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "adjust-time";
+                    deltaSeconds: number;
+                    reason: string;
+                } | {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "finish";
+                    /** @enum {string} */
+                    result?: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                    reason?: string;
+                } | {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "transfer";
+                    /** Format: uuid */
+                    assigneeId: string;
+                    reason?: string;
+                } | {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "correct";
+                    /** @enum {string} */
+                    result?: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                    step?: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        result: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                        actual: string;
+                        notes: string;
+                    };
+                    notes?: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        caseId: string;
+                        /** Format: uuid */
+                        itemId: string | null;
+                        /** Format: uuid */
+                        planId: string | null;
+                        /** Format: uuid */
+                        cycleId: string | null;
+                        /** Format: uuid */
+                        suiteId: string | null;
+                        /** @enum {string} */
+                        state: "RUNNING" | "PAUSED" | "FINISHED" | "CANCELED";
+                        /** @enum {string} */
+                        calculatedResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                        /** @enum {string|null} */
+                        finalResult: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED" | null;
+                        /** Format: uuid */
+                        actorId: string;
+                        actor: string;
+                        /** Format: uuid */
+                        assigneeId: string;
+                        assignee: string;
+                        /** Format: date-time */
+                        startedAt: string;
+                        /** Format: date-time */
+                        finishedAt: string | null;
+                        elapsedMs: number;
+                        code: string;
+                        title: string;
+                        revision: number;
+                        notes: string;
+                        idleMinutes: number | null;
+                        /** Format: date-time */
+                        serverNow: string;
+                        /** Format: date-time */
+                        startedRunningAt: string | null;
+                        /** Format: date-time */
+                        idleDeadline: string | null;
+                        steps: {
+                            /** Format: uuid */
+                            id: string;
+                            position: number;
+                            action: string | null;
+                            expected: string | null;
+                            keyword: string | null;
+                            text: string | null;
+                            /** @enum {string} */
+                            result: "PENDING" | "APPROVED" | "FAILED" | "BLOCKED";
+                            actual: string;
+                            notes: string;
+                        }[];
+                        snapshot: {
+                            /** Format: uuid */
+                            caseId: string;
+                            revision: number;
+                            code: string;
+                            title: string;
+                            description: string;
+                            preconditions: string | null;
+                            testData: string | null;
+                            /** @enum {string} */
+                            format: "TRADITIONAL" | "BDD";
+                            classification: string;
+                            priority: string;
+                            complexity: number;
+                            project: string;
+                            plan: string | null;
+                            suite: string | null;
+                            requirements: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                title: string;
+                            }[];
+                            steps: {
+                                /** Format: uuid */
+                                id: string;
+                                position: number;
+                                action: string | null;
+                                expected: string | null;
+                                keyword: string | null;
+                                text: string | null;
+                            }[];
+                        };
+                        history: {
+                            action: string;
+                            /** Format: date-time */
+                            occurredAt: string;
+                            /** Format: uuid */
+                            actorId: string;
+                            metadata: unknown;
+                        }[];
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    getActiveExecutionClock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        projectId: string;
+                        /** Format: uuid */
+                        planId: string | null;
+                        /** Format: uuid */
+                        suiteId: string | null;
+                        elapsedMs: number;
+                        /** Format: date-time */
+                        serverNow: string;
+                        /** Format: date-time */
+                        idleDeadline: string | null;
+                    } | null;
                 };
             };
         };

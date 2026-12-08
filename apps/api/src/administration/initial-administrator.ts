@@ -1,10 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { PrismaClient } from '../database/generated/client.js';
 import { writeIdentityAudit } from '../auth/identity-audit';
-import {
-  lockAdministration,
-  requireEffectiveAdministrator,
-} from './authorization';
+import { lockAdministration, requireActiveQa } from './authorization';
 
 export type BootstrapIdentity = {
   email: string;
@@ -21,16 +18,11 @@ export async function createInitialAdministrator(
   await db.$transaction(
     async (tx) => {
       await lockAdministration(tx);
-      const role = await tx.role.findUnique({
-        where: { code: 'ADM' },
-        select: { id: true },
-      });
-      if (!role) throw new Error('Catálogo administrativo indisponível.');
       const [previousRole, previousBootstrap, existingAccount] =
         await Promise.all([
-          tx.userRole.findFirst({
-            where: { roleId: role.id },
-            select: { userId: true },
+          tx.user.findFirst({
+            where: { functionalRole: 'QA' },
+            select: { id: true },
           }),
           tx.auditLog.findFirst({
             where: { action: 'identity.bootstrap.admin_created' },
@@ -51,13 +43,11 @@ export async function createInitialAdministrator(
           emailNormalized: identity.emailNormalized,
           displayName: identity.displayName,
           passwordHash: identity.passwordHash,
+          functionalRole: 'QA',
         },
         select: { id: true },
       });
-      await tx.userRole.create({
-        data: { userId: user.id, roleId: role.id, grantedById: user.id },
-      });
-      await requireEffectiveAdministrator(tx);
+      await requireActiveQa(tx);
       await writeIdentityAudit(tx, {
         action: 'identity.bootstrap.admin_created',
         actorKind: 'LOCAL_OPERATOR',

@@ -1,8 +1,9 @@
 'use client';
 
+import { StatusIndicator } from '@/components/feedback/states';
 import { useState } from 'react';
 import { EmptyState } from '@/components/feedback/states';
-import { Badge, Button, Card, Link } from '@/components/ui/primitives';
+import { Button, Card, Link } from '@/components/ui/primitives';
 import { showDate } from '@/features/identity/common';
 import {
   ActionForm,
@@ -203,7 +204,9 @@ export function RequirementCaseLinks({
                       <Link href={page + '/cenarios/' + row.caseId}>
                         {row.code} · {row.title}
                       </Link>
-                      <Badge>{caseStateLabel(row.state)}</Badge>
+                      <StatusIndicator>
+                        {caseStateLabel(row.state)}
+                      </StatusIndicator>
                     </div>
                     <p>Vínculo registrado em {showDate(row.linkedAt)}</p>
                     {row.unlinkedAt && (

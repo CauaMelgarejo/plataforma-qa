@@ -109,6 +109,7 @@ export type DataTableColumn<Row> = {
 
 type DataTableProps<Row> = {
   caption: string;
+  className?: string;
   columns: readonly DataTableColumn<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => Key;
@@ -119,6 +120,7 @@ type DataTableProps<Row> = {
 
 export function DataTable<Row>({
   caption,
+  className,
   columns,
   rows,
   rowKey,
@@ -143,7 +145,9 @@ export function DataTable<Row>({
       aria-labelledby={captionId}
       tabIndex={0}
     >
-      <table className="ds-data-table">
+      <table
+        className={className ? `ds-data-table ${className}` : 'ds-data-table'}
+      >
         <caption id={captionId}>{caption}</caption>
         <thead>
           <tr>

@@ -41,8 +41,26 @@ const orderedSteps = { orderBy: { position: 'asc' } } as const;
 type WithSteps = TestCase & { steps: TestCaseStep[] };
 type PreparedStep = Omit<TestCaseStep, 'testCaseId'>;
 
-function codeFor(projectCode: string, serial: bigint) {
+export function codeFor(projectCode: string, serial: bigint) {
   return projectCode + '-CASE-' + String(serial).padStart(4, '0');
+}
+
+export function caseSearchFilter(
+  projectCode: string,
+  query?: string,
+): Prisma.TestCaseWhereInput {
+  if (!query) return {};
+  const prefix = projectCode.toUpperCase() + '-CASE-';
+  const suffix = query.toUpperCase().startsWith(prefix)
+    ? query.slice(prefix.length)
+    : '';
+  const serial = /^\d{1,18}$/.test(suffix) ? BigInt(suffix) : undefined;
+  return {
+    OR: [
+      { title: { contains: query, mode: 'insensitive' } },
+      ...(serial === undefined ? [] : [{ serial }]),
+    ],
+  };
 }
 
 function summary(row: TestCase, projectCode: string) {
@@ -171,7 +189,7 @@ async function auditChange(
     correlationId,
     metadata: {
       projectId: ctx.project.id,
-      scope: projectAuditScope(ctx.authorization),
+      scope: projectAuditScope(),
       revision: row.revision,
     },
   });
@@ -240,6 +258,130 @@ function caseContent(row: WithSteps) {
   };
 }
 
+export async function createCaseInContext(
+  ctx: ProjectContext,
+  input: CreateCase,
+  id?: string,
+) {
+  const { tx, actorId, project } = ctx;
+  const { steps, priority, preconditions, testData, ...fields } = input;
+  await checkAssociations(ctx, fields);
+  await checkComplexity(ctx, fields.complexity);
+  const label = await classificationLabel(ctx, fields.classificationCode);
+  const content = normalizeSteps(fields.format, steps, []);
+  const { lastNumber } = await tx.projectSequence.upsert({
+    where: { projectId_kind: { projectId: project.id, kind: 'CASE' } },
+    create: { projectId: project.id, kind: 'CASE', lastNumber: 1n },
+    update: { lastNumber: { increment: 1n } },
+    select: { lastNumber: true },
+  });
+  const row = await tx.testCase.create({
+    data: {
+      ...fields,
+      id,
+      projectId: project.id,
+      createdById: actorId,
+      serial: lastNumber,
+      classificationLabel: label,
+      priority: toDatabasePriority[priority],
+      preconditions: preconditions || null,
+      testData: testData || null,
+      steps: { create: content },
+    },
+    include: { steps: orderedSteps },
+  });
+  await auditChange(ctx, row, 'created', {
+    after: snapshot(row, project.code),
+  });
+  return row;
+}
+
+export function caseDetailInContext(ctx: ProjectContext, row: WithSteps) {
+  return detail(row, ctx.project.code);
+}
+
+export async function transitionCaseInContext(
+  ctx: ProjectContext,
+  original: WithSteps,
+  target: TestCase['state'],
+) {
+  if (original.state === target) return original;
+  if (
+    target === 'DRAFT'
+      ? original.state !== 'ARCHIVED'
+      : target === 'APPROVED' && original.state !== 'DRAFT'
+  )
+    throw new ConflictException();
+  if (
+    target === 'APPROVED' &&
+    !isReadyForApproval(original.format, original.steps)
+  )
+    throw new UnprocessableEntityException();
+  const saved = await ctx.tx.testCase.update({
+    where: { id: original.id, revision: original.revision },
+    data: { state: target, revision: { increment: 1 } },
+    include: { steps: orderedSteps },
+  });
+  const event = {
+    APPROVED: 'approved',
+    ARCHIVED: 'archived',
+    DRAFT: 'reactivated',
+  }[target];
+  await auditChange(ctx, saved, event, {
+    before: { state: original.state },
+    after: { state: target },
+  });
+  return saved;
+}
+
+export async function linkCaseRequirementInContext(
+  ctx: ProjectContext,
+  original: WithSteps,
+  requirementId: string,
+  linked: boolean,
+) {
+  const { tx, actorId, project } = ctx;
+  const requirement = await scopedRequirement(tx, project.id, requirementId);
+  const where = {
+    projectId: project.id,
+    testCaseId: original.id,
+    requirementId,
+  };
+  const known = await tx.testCaseRequirement.findFirst({
+    where: { ...where, unlinkedAt: null },
+  });
+  if (Boolean(known) === linked) return original;
+  if (linked && requirement.archivedAt) throw new ConflictException();
+  const link = known
+    ? await tx.testCaseRequirement.update({
+        where: { id: known.id },
+        data: {
+          unlinkedAt: await databaseClock(tx),
+          unlinkedById: actorId,
+        },
+      })
+    : await tx.testCaseRequirement.create({
+        data: { ...where, linkedById: actorId },
+      });
+  const saved = await tx.testCase.update({
+    where: { id: original.id, revision: original.revision },
+    data: { state: 'DRAFT', revision: { increment: 1 } },
+    include: { steps: orderedSteps },
+  });
+  await auditChange(
+    ctx,
+    saved,
+    linked ? 'requirement.linked' : 'requirement.unlinked',
+    {
+      requirementId,
+      linkId: link.id,
+      before: { state: original.state },
+      after: { state: saved.state },
+    },
+  );
+  return saved;
+}
+
 @Injectable()
 export class CaseService {
   constructor(private readonly access: ProjectAuthorizationService) {}
@@ -262,25 +404,13 @@ export class CaseService {
           moduleId,
           s,
         ]);
-        const prefix = project.code.toUpperCase() + '-CASE-';
-        const suffix = s?.toUpperCase().startsWith(prefix)
-          ? s.slice(prefix.length)
-          : '';
-        const serial = /^\d{1,18}$/.test(suffix) ? BigInt(suffix) : undefined;
         const where: Prisma.TestCaseWhereInput = {
           projectId,
           state,
           format,
           moduleId,
           ...(priority ? { priority: toDatabasePriority[priority] } : {}),
-          ...(s
-            ? {
-                OR: [
-                  { title: { contains: s, mode: 'insensitive' } },
-                  ...(serial === undefined ? [] : [{ serial }]),
-                ],
-              }
-            : {}),
+          ...caseSearchFilter(project.code, s),
         };
         const cursor = decodeCursor(scope, query.cursor);
         if (
@@ -321,38 +451,8 @@ export class CaseService {
       projectId,
       'case.edit',
       'write',
-      async (ctx) => {
-        const { tx, actorId, project } = ctx;
-        const { steps, priority, preconditions, testData, ...fields } = input;
-        await checkAssociations(ctx, fields);
-        await checkComplexity(ctx, fields.complexity);
-        const label = await classificationLabel(ctx, fields.classificationCode);
-        const content = normalizeSteps(fields.format, steps, []);
-        const { lastNumber } = await tx.projectSequence.upsert({
-          where: { projectId_kind: { projectId, kind: 'CASE' } },
-          create: { projectId, kind: 'CASE', lastNumber: 1n },
-          update: { lastNumber: { increment: 1n } },
-          select: { lastNumber: true },
-        });
-        const row = await tx.testCase.create({
-          data: {
-            ...fields,
-            projectId,
-            createdById: actorId,
-            serial: lastNumber,
-            classificationLabel: label,
-            priority: toDatabasePriority[priority],
-            preconditions: preconditions || null,
-            testData: testData || null,
-            steps: { create: content },
-          },
-          include: { steps: orderedSteps },
-        });
-        await auditChange(ctx, row, 'created', {
-          after: snapshot(row, project.code),
-        });
-        return detail(row, project.code);
-      },
+      async (ctx) =>
+        caseDetailInContext(ctx, await createCaseInContext(ctx, input)),
     );
   }
 
@@ -440,7 +540,11 @@ export class CaseService {
           JSON.stringify(caseContent(original)) ===
           JSON.stringify(caseContent(updated))
         ) {
-          return detail(original, project.code);
+          const result =
+            input.approve && original.state === 'DRAFT'
+              ? await transitionCaseInContext(ctx, original, 'APPROVED')
+              : original;
+          return detail(result, project.code);
         }
         if (content) {
           await tx.testCaseStep.deleteMany({ where: { testCaseId: id } });
@@ -459,7 +563,10 @@ export class CaseService {
           before: snapshot(original, project.code),
           after: snapshot(saved, project.code),
         });
-        return detail(saved, project.code);
+        const result = input.approve
+          ? await transitionCaseInContext(ctx, saved, 'APPROVED')
+          : saved;
+        return detail(result, project.code);
       },
     );
   }
@@ -478,37 +585,11 @@ export class CaseService {
       'write',
       (ctx) => scopedCase(ctx, id),
       async (ctx, original) => {
-        const { tx, project } = ctx;
         assertRevision(original.revision, revision);
-        if (original.state === target) return detail(original, project.code);
-        if (
-          target === 'DRAFT'
-            ? original.state !== 'ARCHIVED'
-            : target === 'APPROVED' && original.state !== 'DRAFT'
-        ) {
-          throw new ConflictException();
-        }
-        if (
-          target === 'APPROVED' &&
-          !isReadyForApproval(original.format, original.steps)
-        ) {
-          throw new UnprocessableEntityException();
-        }
-        const saved = await tx.testCase.update({
-          where: { id, revision: original.revision },
-          data: { state: target, revision: { increment: 1 } },
-          include: { steps: orderedSteps },
-        });
-        const event = {
-          APPROVED: 'approved',
-          ARCHIVED: 'archived',
-          DRAFT: 'reactivated',
-        }[target];
-        await auditChange(ctx, saved, event, {
-          before: { state: original.state },
-          after: { state: target },
-        });
-        return detail(saved, project.code);
+        return caseDetailInContext(
+          ctx,
+          await transitionCaseInContext(ctx, original, target),
+        );
       },
     );
   }
@@ -623,7 +704,7 @@ export class CaseService {
               code,
               before,
               after: data,
-              scope: projectAuditScope(ctx.authorization),
+              scope: projectAuditScope(),
             },
           });
         }
@@ -665,7 +746,7 @@ export class CaseService {
               value,
               before,
               after: { active },
-              scope: projectAuditScope(ctx.authorization),
+              scope: projectAuditScope(),
             },
           });
         }
@@ -819,49 +900,16 @@ export class CaseService {
       'write',
       (ctx) => scopedCase(ctx, id),
       async (ctx, original) => {
-        const { tx, actorId, project } = ctx;
         assertEditable(original, input.expectedRevision);
-        const requirement = await scopedRequirement(
-          tx,
-          projectId,
-          requirementId,
-        );
-        const where = { projectId, testCaseId: id, requirementId };
-        const known = await tx.testCaseRequirement.findFirst({
-          where: { ...where, unlinkedAt: null },
-        });
-        if (Boolean(known) === input.linked)
-          return detail(original, project.code);
-        if (input.linked && requirement.archivedAt)
-          throw new ConflictException();
-        const link = known
-          ? await tx.testCaseRequirement.update({
-              where: { id: known.id },
-              data: {
-                unlinkedAt: await databaseClock(tx),
-                unlinkedById: actorId,
-              },
-            })
-          : await tx.testCaseRequirement.create({
-              data: { ...where, linkedById: actorId },
-            });
-        const saved = await tx.testCase.update({
-          where: { id, revision: original.revision },
-          data: { state: 'DRAFT', revision: { increment: 1 } },
-          include: { steps: orderedSteps },
-        });
-        await auditChange(
+        return caseDetailInContext(
           ctx,
-          saved,
-          input.linked ? 'requirement.linked' : 'requirement.unlinked',
-          {
+          await linkCaseRequirementInContext(
+            ctx,
+            original,
             requirementId,
-            linkId: link.id,
-            before: { state: original.state },
-            after: { state: saved.state },
-          },
+            input.linked,
+          ),
         );
-        return detail(saved, project.code);
       },
     );
   }

@@ -1,18 +1,13 @@
 import type {
-  Effect,
   Identity,
   Invitation,
-  Items,
   Member,
   Page,
-  Permission,
   Reason,
   Schema,
-  Role,
   RoleCode,
   Session,
   Team,
-  UserPermission,
   UserSummary,
 } from './types';
 
@@ -114,8 +109,11 @@ export const identityApi = {
     } satisfies Schema<'AcceptInvitationInput'>),
   invitations: (cursor?: string | null, state = '') =>
     list<Invitation>('/auth/invitations', cursor, ['state', state]),
-  issueInvitation: (email: string) =>
-    mutate<Invitation | Message>('POST', '/auth/invitations', { email }),
+  issueInvitation: (email: string, role?: RoleCode) =>
+    mutate<Invitation>('POST', '/auth/invitations', {
+      email,
+      role: role ?? 'VIS',
+    } satisfies Schema<'IssueInvitationInput'>),
   resendInvitation: (id: string) =>
     mutate<Invitation>('POST', `${invitation(id)}/resend`),
   revokeInvitation: (id: string) =>
@@ -157,33 +155,10 @@ export const identityApi = {
     mutate<void>('PUT', `${team(id)}/members/${encodeURIComponent(userId)}`),
   removeMember: (id: string, userId: string) =>
     mutate<void>('DELETE', `${team(id)}/members/${encodeURIComponent(userId)}`),
-  roles: () => get<Items<Role>>('/roles'),
-  permissions: () => get<Items<Permission>>('/permissions'),
-  userRoles: (id: string) =>
-    get<{ roleCodes: RoleCode[] }>(`${user(id)}/roles`),
-  userPermissions: (id: string) =>
-    get<Items<UserPermission>>(`${user(id)}/permissions`),
-  setRoles: (
-    id: string,
-    roleCodes: RoleCode[],
-    expectedRoleCodes: RoleCode[],
-    reason: Reason,
-  ) =>
-    mutate<void>('PUT', `${user(id)}/roles`, {
-      roleCodes,
-      expectedRoleCodes,
-      reason,
-    }),
-  setPermission: (
-    id: string,
-    code: string,
-    effect: Effect,
-    expectedEffect: Effect,
-    reason: Reason,
-  ) =>
-    mutate<void>('PUT', `${user(id)}/permissions/${encodeURIComponent(code)}`, {
-      effect,
-      expectedEffect,
-      reason,
-    }),
+  setProfile: (id: string, role: RoleCode, expectedRole: RoleCode) =>
+    mutate<void>('PUT', user(id) + '/profile', {
+      role,
+      expectedRole,
+      reason: 'ROLE_CHANGE',
+    } satisfies Schema<'ReplaceUserProfileInput'>),
 };

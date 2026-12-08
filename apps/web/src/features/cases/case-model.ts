@@ -40,7 +40,12 @@ export type Settings = {
   complexities: { value: number; active: boolean }[];
 };
 
-export type CaseSearch = { s: string; state: string; cursors: string[] };
+export type CaseSearch = {
+  s: string;
+  state: string;
+  cursors: string[];
+  centerBack?: string;
+};
 
 export type CoverageValue = {
   status: 'AVAILABLE' | 'NOT_AVAILABLE';
@@ -112,6 +117,7 @@ export function caseQuery(search: CaseSearch, back = '') {
     .slice(-12)
     .forEach((cursor) => params.append('cursor', cursor));
   if (back) params.set('voltar', back);
+  if (search.centerBack) params.set('retornoCentral', search.centerBack);
   return params.size ? '?' + params.toString() : '';
 }
 

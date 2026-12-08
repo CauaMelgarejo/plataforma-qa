@@ -18,6 +18,7 @@ type DialogProps = {
   children?: ReactNode;
   footer?: ReactNode;
   initialFocus?: RefObject<HTMLElement | null>;
+  wide?: boolean;
 };
 
 type DrawerSide = 'right' | 'left' | 'bottom';
@@ -30,6 +31,7 @@ function ModalFrame({
   children,
   footer,
   initialFocus,
+  wide,
   side,
   role,
 }: DialogProps & { side?: DrawerSide; role?: 'alertdialog' }) {
@@ -71,6 +73,7 @@ function ModalFrame({
     <dialog
       ref={dialogRef}
       className="ds-dialog"
+      data-wide={wide || undefined}
       data-side={side}
       role={role}
       aria-modal="true"

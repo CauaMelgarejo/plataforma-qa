@@ -37,3 +37,5 @@ Projetos, módulos, requisitos, autorização contextual, histórico e matriz in
 ## Planejamento da Etapa 05 — 04/12/2026
 
 A Etapa 04 recebeu aceite com ressalvas. O [núcleo CASE da Etapa 05.1](../development-control/STAGE_05_TEST_CASES_PLAN.md#entrega-local-do-lote-051) foi autorizado e entregue para aceite humano. Os lotes seguintes continuam sujeitos a autorização específica.
+
+**Reorganização proposta em 08/12/2026.** Agrupar PLAN e LIB em organização manual, EXEC e TIME em execução integrada e EVID, BUG e RET no fluxo de defeitos e retestes. DATA entra em incremento do MVP 1.0 após decisão sobre a política de dados. A sequência anterior permanece como referência até aprovação da Central de Testes. [Roadmap candidato](../development-control/STAGE_05_TEST_CASES_PLAN.md#roadmap-proposto)

@@ -1,13 +1,14 @@
 'use client';
 
+import { StatusIndicator } from '@/components/feedback/states';
 import { useCallback, useState } from 'react';
 import { DataTable } from '@/components/data/table';
 import { Dialog } from '@/components/ui/overlays';
-import { Badge, Button } from '@/components/ui/primitives';
+import { FormField } from '@/components/forms/fields';
+import { Button, Select } from '@/components/ui/primitives';
 import { identityApi } from './api';
-import { FilterChoice, IdField, ReasonDialog } from './admin-common';
+import { FilterChoice, ReasonDialog } from './admin-common';
 import {
-  AuthCard,
   Form,
   PageContent,
   Shell,
@@ -16,17 +17,24 @@ import {
   textField,
   usePage,
 } from './common';
-import type { Identity, Reason, UserSummary } from './types';
+import {
+  roleLabels,
+  type Identity,
+  type Reason,
+  type UserSummary,
+} from './types';
 
-type UserAction = 'edit' | 'deactivate' | 'reactivate' | 'revoke';
+type UserAction = 'profile' | 'edit' | 'deactivate' | 'reactivate' | 'revoke';
 
 const userActionPermissions: Record<UserAction, string> = {
+  profile: 'admin.users.profile.update',
   edit: 'admin.users.update',
   deactivate: 'admin.users.deactivate',
   reactivate: 'admin.users.reactivate',
   revoke: 'admin.sessions.revoke',
 };
 const actionLabels: Record<UserAction, string> = {
+  profile: 'Alterar perfil',
   edit: 'Editar nome',
   deactivate: 'Desativar usuário',
   reactivate: 'Reativar usuário',
@@ -34,7 +42,7 @@ const actionLabels: Record<UserAction, string> = {
 };
 
 const reasons: Record<
-  Exclude<UserAction, 'edit'>,
+  Exclude<UserAction, 'edit' | 'profile'>,
   readonly [Reason, ...Reason[]]
 > = {
   deactivate: ['ACCESS_REVIEW', 'SECURITY_RESPONSE'],
@@ -42,12 +50,15 @@ const reasons: Record<
   revoke: ['SECURITY_RESPONSE', 'ACCESS_REVIEW'],
 };
 
-function operationFor(id: string, type: Exclude<UserAction, 'edit'>) {
+function operationFor(
+  id: string,
+  type: Exclude<UserAction, 'edit' | 'profile'>,
+) {
   const actions = {
     deactivate: {
       apply: identityApi.deactivateUser,
       description:
-        'As sessões serão encerradas e a última administração efetiva será preservada.',
+        'As sessões serão encerradas e a última conta QA ativa será preservada.',
       success: 'Usuário desativado.',
     },
     reactivate: {
@@ -72,19 +83,20 @@ function operationFor(id: string, type: Exclude<UserAction, 'edit'>) {
 }
 
 function UserDialog({
-  id,
-  name,
+  row,
+  currentUserId,
   type,
   onClose,
   onSuccess,
 }: {
-  id: string;
-  name?: string;
+  row: UserSummary;
+  currentUserId: string;
   type: UserAction;
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  if (type !== 'edit') {
+  const { id, displayName, role } = row;
+  if (type !== 'edit' && type !== 'profile') {
     return (
       <ReasonDialog
         operation={operationFor(id, type)}
@@ -96,29 +108,54 @@ function UserDialog({
   return (
     <Dialog
       open
-      title="Editar nome"
+      title={actionLabels[type]}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Form
-        submit="Salvar nome"
-        onSave={async (data) => {
-          await identityApi.updateUser(
-            id,
-            textField(data, 'displayName').trim(),
-          );
-          onSuccess();
-          return 'Nome atualizado.';
-        }}
-      >
-        <TextField
-          name="displayName"
-          label="Nome"
-          defaultValue={name}
-          maxLength={120}
-        />
-      </Form>
+      {type === 'profile' ? (
+        <Form
+          submit="Salvar perfil"
+          onSave={async (data) => {
+            const selected = textField(data, 'profile') === 'QA' ? 'QA' : 'VIS';
+            await identityApi.setProfile(id, selected, role);
+            if (id === currentUserId && role === 'QA' && selected === 'VIS') {
+              location.replace('/projetos');
+              return;
+            }
+            onSuccess();
+            return 'Perfil atualizado.';
+          }}
+        >
+          <FormField label="Perfil" required>
+            {(props) => (
+              <Select {...props} name="profile" defaultValue={role}>
+                <option value="VIS">Visualizador</option>
+                <option value="QA">QA</option>
+              </Select>
+            )}
+          </FormField>
+        </Form>
+      ) : (
+        <Form
+          submit="Salvar nome"
+          onSave={async (data) => {
+            await identityApi.updateUser(
+              id,
+              textField(data, 'displayName').trim(),
+            );
+            onSuccess();
+            return 'Nome atualizado.';
+          }}
+        >
+          <TextField
+            name="displayName"
+            label="Nome"
+            defaultValue={displayName}
+            maxLength={120}
+          />
+        </Form>
+      )}
     </Dialog>
   );
 }
@@ -147,6 +184,7 @@ function UserList({ identity }: { identity: Identity }) {
         {(rows) => (
           <DataTable
             caption="Usuários"
+            className="qa-users-table"
             rows={rows}
             rowKey={(row) => row.id}
             columns={[
@@ -158,12 +196,31 @@ function UserList({ identity }: { identity: Identity }) {
               },
               { id: 'email', header: 'E-mail', cell: (row) => row.email },
               {
+                id: 'profile',
+                header: 'Perfil',
+                cell: (row) => roleLabels[row.role],
+              },
+              {
+                id: 'teams',
+                header: 'Equipes',
+                cell: (row) =>
+                  row.teams.map(({ name }) => name).join(', ') || '—',
+              },
+              {
+                id: 'projects',
+                header: 'Projetos',
+                cell: (row) =>
+                  row.projects.map(({ name }) => name).join(', ') || '—',
+              },
+              {
                 id: 'status',
                 header: 'Situação',
                 cell: (row) => (
-                  <Badge tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}>
+                  <StatusIndicator
+                    tone={row.status === 'ACTIVE' ? 'success' : 'neutral'}
+                  >
                     {row.status === 'ACTIVE' ? 'Ativo' : 'Desativado'}
-                  </Badge>
+                  </StatusIndicator>
                 ),
               },
               {
@@ -172,8 +229,8 @@ function UserList({ identity }: { identity: Identity }) {
                 cell: (row) => {
                   const actions: UserAction[] =
                     row.status === 'ACTIVE'
-                      ? ['edit', 'deactivate', 'revoke']
-                      : ['edit', 'reactivate'];
+                      ? ['edit', 'profile', 'deactivate', 'revoke']
+                      : ['edit', 'profile', 'reactivate'];
                   return (
                     <div className="qa-actions qa-table-actions">
                       {actions
@@ -201,8 +258,8 @@ function UserList({ identity }: { identity: Identity }) {
       {selected && (
         <UserDialog
           key={selected.row.id + selected.action}
-          id={selected.row.id}
-          name={selected.row.displayName}
+          row={selected.row}
+          currentUserId={identity.id}
           type={selected.action}
           onClose={() => choose(undefined)}
           onSuccess={page.refresh}
@@ -212,57 +269,14 @@ function UserList({ identity }: { identity: Identity }) {
   );
 }
 
-const allActions: UserAction[] = ['edit', 'deactivate', 'reactivate', 'revoke'];
-
-function UserByReference({ identity }: { identity: Identity }) {
-  const available = allActions.filter((action) =>
-    can(identity, userActionPermissions[action]),
-  );
-  const [selected, choose] = useState<{ id: string; type: UserAction }>();
-
-  return (
-    <AuthCard>
-      <Form
-        submit="Continuar"
-        onSave={async (data) => {
-          const type = available.find(
-            (candidate) => candidate === textField(data, 'action'),
-          );
-          if (type) choose({ id: textField(data, 'id'), type });
-        }}
-      >
-        <IdField label="Referência do usuário" />
-        <label className="qa-inline-field">
-          Ação
-          <select name="action" className="ds-input ds-select" required>
-            {available.map((type) => (
-              <option key={type} value={type}>
-                {actionLabels[type]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </Form>
-      {selected && (
-        <UserDialog
-          id={selected.id}
-          type={selected.type}
-          onClose={() => choose(undefined)}
-          onSuccess={() => {}}
-        />
-      )}
-    </AuthCard>
-  );
-}
-
 export function Users({ identity }: { identity: Identity }) {
   return (
-    <Shell title="Administração de usuários" identity={identity}>
-      {can(identity, 'admin.users.read') ? (
-        <UserList identity={identity} />
-      ) : (
-        <UserByReference identity={identity} />
-      )}
+    <Shell
+      title="Administração de usuários"
+      identity={identity}
+      description="Busque contas para conferir cadastro, situação e ações disponíveis."
+    >
+      <UserList identity={identity} />
     </Shell>
   );
 }

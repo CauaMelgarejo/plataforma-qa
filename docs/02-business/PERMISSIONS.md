@@ -1,8 +1,21 @@
-# Matriz inicial aprovada como ponto de partida
+# Permissões da Plataforma QA
 
-**Regra vigente para CASE na Etapa 05.1.** ADM tem alcance global no módulo. Os demais exigem vínculo individual vigente. ADM, LQA e QA podem gerir cenários e vínculos. LD, DEV e VIS consultam cenários e histórico. ADM e LQA administram os catálogos no escopo autorizado. A união de perfis é resolvida pelo mesmo motor do NestJS. [Consolidação](../development-control/STAGE_05_TEST_CASES_PLAN.md#consolidação-autorizada--etapa-051)
+## Política vigente no desenvolvimento local
 
-**Regra vigente para PRJ/REQ.** A aprovação de 04/12/2026 adota seis perfis cumulativos, alcance global de ADM e vínculo individual para os demais. A matriz central do NestJS é o controle efetivo. As regras de identidade e módulos futuros mantêm suas próprias políticas. As descrições anteriores de vínculo de ADM, autoridade especial e precedência de restrições de projeto foram substituídas apenas no recorte PRJ/REQ. [Matriz vigente](../development-control/PROJECT_REQUIREMENTS_PERMISSION_MATRIX.md#política-vigente--rbac-aprovado-em-04122026)
+| Operação | QA | Visualizador |
+| --- | --- | --- |
+| Consultar projetos, módulos, requisitos, cenários e rastreabilidade | Sim | Sim |
+| Criar, editar, aprovar, arquivar, reativar e configurar os módulos disponíveis | Sim | — |
+| Administrar usuários, perfis, equipes e convites | Sim | — |
+| Usar preferências, senha, sessões e logout da própria conta | Sim | Sim |
+
+Cada conta tem um perfil. A consulta funcional abrange todos os projetos. Vínculos de equipes e projetos registram organização e responsabilidade. A API valida o perfil em cada operação protegida e preserva a integridade das referências e a última conta QA ativa. Convites atribuem Visualizador por padrão. QA pode conceder explicitamente o perfil QA no convite e alterar perfis pela administração. [Política e corte](../development-control/DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+
+## Histórico das matrizes anteriores
+
+**Regra anterior de CASE na Etapa 05.1.** ADM tem alcance global no módulo. Os demais exigem vínculo individual vigente. ADM, LQA e QA podem gerir cenários e vínculos. LD, DEV e VIS consultam cenários e histórico. ADM e LQA administram os catálogos no escopo autorizado. A união de perfis é resolvida pelo mesmo motor do NestJS. [Consolidação](../development-control/STAGE_05_TEST_CASES_PLAN.md#consolidação-autorizada--etapa-051)
+
+**Regra anterior de PRJ/REQ.** A aprovação de 04/12/2026 adota seis perfis cumulativos, alcance global de ADM e vínculo individual para os demais. A matriz central do NestJS é o controle efetivo. As regras de identidade e módulos futuros mantêm suas próprias políticas. As descrições anteriores de vínculo de ADM, autoridade especial e precedência de restrições de projeto foram substituídas apenas no recorte PRJ/REQ. [Matriz histórica](../development-control/PROJECT_REQUIREMENTS_PERMISSION_MATRIX.md#política-vigente--rbac-aprovado-em-04122026)
 
 Legenda: ADM administrador; LQA líder QA; QA; DEV; LD líder Dev; VIS visualizador. A lista indica concessões padrão, sempre condicionadas ao projeto e restrições explícitas.
 - Consultar projetos e indicadores: todos os seis perfis autorizados.

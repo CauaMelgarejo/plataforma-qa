@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import '@/styles/design-tokens.css';
-import '@/components/basics.css';
-import '@/components/composites.css';
 import '@/features/identity/identity.css';
+import '@/features/identity/app-shell.css';
 import '@/features/projects/projects.css';
 
 export const metadata: Metadata = {

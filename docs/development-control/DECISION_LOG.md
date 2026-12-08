@@ -85,3 +85,41 @@ Entrega local aprovada com ressalvas. Os 19 critérios parciais e os nove verifi
 ## Decisões autorizadas e escolhas técnicas da Etapa 05.1 — 04/12/2026
 
 O escopo aprovado cobre exclusivamente CASE e a integração de cobertura com REQ. A implementação usa catálogos por projeto, mantém complexidade padrão 1 disponível, preserva rótulos históricos de classificação e aplica nova aprovação após mudanças efetivas de conteúdo ou vínculo. A relação vigente e as associações encerradas têm a mesma fronteira de autorização. Resultados de execução permanecem indisponíveis até EXEC. [Consolidação](STAGE_05_TEST_CASES_PLAN.md#consolidação-autorizada--etapa-051)
+
+## Diretriz de dois perfis — 08/12/2026
+
+O destino aprovado é um perfil por conta. QA administra e atua globalmente nos módulos implementados. Visualizador consulta os dados funcionais de todos os projetos e usa o autoatendimento da própria conta. Os vínculos permanecem organizacionais. A autorização no NestJS mantém negação por padrão e a guarda transacional passa a proteger o último QA ativo quando o novo modelo entrar em vigor.
+
+| Decisões e critérios anteriores impactados | Substituição aprovada |
+| --- | --- |
+| DEC-SEC-02, DEC-SEC-03, DEC-SEC-20, RT-SEC-04/05, CA-SEC-10 e CA-SEC-12 a 15 | Perfil único, sem catálogo operacional de concessões individuais, regras ALLOW/DENY ou convites delegados. Proteção do último QA ativo e decisão de autorização atualizada depois do commit. Convite, sessões e demais controles de identidade continuam. |
+| DEC-PRJ-07/08, RT-PRJ-05, RN-ACL-01, CA-ACL-01 e CA-PRJ-04/07/08 | QA e Visualizador passam a ter alcance funcional global conforme o perfil. Vínculo de projeto ou equipe permanece organizacional. Relações e identificadores continuam limitados ao projeto real do recurso. |
+| Matriz CASE da Etapa 05.1, RN-CASE-01 e CA-CASE-01 | QA gerencia e aprova cenários. Visualizador consulta. Estados, guardas de domínio, cobertura, histórico e dependências de EXEC permanecem. |
+
+Os relatórios históricos registram a política verificada à época. As novas expectativas de autorização exigem novas evidências. A análise não identificou uma classificação independente de sigilo por projeto no recorte local revisado. Arquivos privados, dados de autenticação e auditoria administrativa continuam sujeitos às suas restrições. A aprovação do alcance funcional não constitui homologação da confidencialidade de dados operacionais.
+
+### Pré-condição de migração
+
+Consulta SQL agregada, em transação somente leitura, na demonstração descartável de UX em loopback. Foram observadas 22 contas ativas, dois projetos fictícios e nenhum convite pendente. A consulta enumerou somente contagens.
+
+| Perfil vigente | Contas | Diferença ou decisão |
+| --- | ---: | --- |
+| ADM | 1 | QA, conforme o mapa. Administração preservada e nomenclatura simplificada. |
+| LQA | 1 | QA, conforme o mapa. Passa a ter administração da plataforma e alcance funcional global. |
+| DEV | 1 | Visualizador, conforme o mapa. Passa a consultar projetos sem vínculo. |
+| DEV + QA | 1 | O mapa aponta para dois destinos. A conta sintética não tem vínculo com o projeto de demonstração. QA faria a conta passar a administrar e atuar globalmente. |
+| Sem perfil | 18 | Destino indefinido. O grupo inclui uma conta com ALLOW de convites vigente e nenhuma conta com DENY vigente nessa base. Atribuir Visualizador abre consulta global onde hoje o perfil funcional não concede leitura. |
+
+O cadastro atual por convite cria a conta sem atribuir perfil. O corte precisa definir o destino das contas excepcionais já existentes e o perfil atribuído na aceitação de novas contas convidadas, inclusive convites legados ainda válidos em eventual base a migrar. Nenhuma base real foi consultada.
+
+**Bloqueio:** o mapeamento fornecido é suficiente para contas com destino único e sem exceções, mas não resolve os destinos conflitantes nem as contas sem perfil. A implementação e a migration aguardam essa decisão, conforme as condições da autorização. Recomenda-se atribuição nominal para contas existentes com conflitos, exceções ou ausência de perfil e início de novas contas convidadas como Visualizador, com alterações de perfil feitas depois por QA. O corte deve preservar IDs, vínculos e trilha e comprovar a existência de QA ativo antes de ativar a política. [Questão aberta](OPEN_QUESTIONS.md#bloqueio-de-migração-para-dois-perfis)
+
+## Transição local para dois perfis — 08/12/2026
+
+As 19 contas sintéticas inventariadas foram desativadas pelo fluxo administrativo com motivo ACCESS_REVIEW. A migration versionada preservou usuários, vínculos e concessões históricas e preencheu o perfil das contas inativas com Visualizador. A inatividade preserva a ausência de acesso. O ensaio sobre uma cópia rejeitou a conta ativa ambígua e reverteu o schema. Na base local, dois QA e um Visualizador ativos foram mapeados. O corte registrou 22 eventos individuais e preservou dois projetos. Foram criadas outras duas contas por convite, uma com QA explícito e uma com Visualizador padrão.
+
+A API consulta somente o perfil efetivo da conta. O papel do banco da demonstração perdeu escrita nas tabelas de vínculos de perfil e concessões antigas. A troca de perfil usa perfil esperado, motivo, lock e evento de auditoria. A reinicialização da demonstração gerou novas chaves locais, portanto as sessões de demonstração anteriores exigem novo login. A migração não autoriza tratamento de contas excepcionais em outras bases. [Rastreabilidade](REQUIREMENTS_TRACEABILITY.md#rastreabilidade-da-política-de-dois-perfis)
+
+## Padrão visual ELOOM — 08/12/2026
+
+O protótipo aprovado estabelece `#0F766E`, Plus Jakarta Sans, Space Grotesk, superfícies neutras e padrões compartilhados de controles, tabelas, formulários e navegação. Esta decisão atualiza a tipografia e os valores visuais de DEC-DS-02 e preserva a marca Plataforma QA, a arquitetura, o comportamento funcional e o histórico de aceite da Etapa 02. Azure Test Plans segue como referência funcional da Central de Testes. [Aceite](APPROVALS.md#aceite-do-protótipo-eloom--08122026)

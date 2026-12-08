@@ -1,5 +1,8 @@
 # Etapa 03 — Matriz granular de permissões
 
+**Atualização de 08/12/2026.** O catálogo operacional e as permissões individuais deste documento foram substituídos pela política de dois perfis. A matriz abaixo registra a política da Etapa 03. [Política vigente](../02-business/PERMISSIONS.md) · [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+
+
 **Estado:** DEC-SEC-01 a DEC-SEC-04, DEC-SEC-20, DEC-SEC-27 e precedência oficial aprovadas. Os códigos e as proteções adicionais abaixo compõem o detalhamento técnico para revisão antes de implementar. [Decisões aprovadas](AUTH_SECURITY_APPROVED_DECISIONS.md) · [Matriz oficial](../02-business/PERMISSIONS.md)
 
 ## Perfis e categorias de acesso

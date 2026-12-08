@@ -1,9 +1,10 @@
 'use client';
 
+import { StatusIndicator } from '@/components/feedback/states';
 import { useState } from 'react';
 import { DataTable } from '@/components/data/table';
 import { ConfirmationDialog } from '@/components/ui/overlays';
-import { Badge, Button, Link } from '@/components/ui/primitives';
+import { Button, Link } from '@/components/ui/primitives';
 import { Alert } from '@/components/feedback/states';
 import { identityApi } from './api';
 import {
@@ -65,7 +66,11 @@ export function Sessions({ identity }: { identity: Identity }) {
   }
 
   return (
-    <Shell title="Minhas sessões" identity={identity}>
+    <Shell
+      title="Minhas sessões"
+      identity={identity}
+      description="Confira onde sua conta está conectada e encerre sessões que não usa mais."
+    >
       <Feedback feedback={action.feedback} />
       <PageContent page={page}>
         {(rows) => (
@@ -79,7 +84,7 @@ export function Sessions({ identity }: { identity: Identity }) {
                 header: 'Sessão',
                 cell: (row) =>
                   row.current ? (
-                    <Badge tone="success">Atual</Badge>
+                    <StatusIndicator tone="success">Atual</StatusIndicator>
                   ) : (
                     'Outra sessão'
                   ),

@@ -5,6 +5,9 @@ import { readTheme } from '@/design-system/theme';
 import { ThemeProvider } from '@/features/identity/theme-provider';
 
 import './globals.css';
+import '@/styles/design-tokens.css';
+import '@/components/basics.css';
+import '@/components/composites.css';
 
 export const metadata: Metadata = {
   title: 'Validação técnica | Plataforma QA',

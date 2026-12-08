@@ -1,5 +1,11 @@
 # Aprovações
 
+## Diretriz de QA e Visualizador — 08/12/2026
+
+O responsável autorizou a adequação para dois perfis globais e mutuamente exclusivos, condicionada às pré-condições de migração e segurança. O modelo atual permanece ativo enquanto o tratamento das contas ambíguas estiver pendente. O aceite da simplificação e do refinamento visual precede a Etapa 05.2. [Decisões e inventário](DECISION_LOG.md#diretriz-de-dois-perfis--08122026)
+
+O complemento aprova atribuição nominal para contas existentes com conflito, exceção ou ausência de perfil e migração automática para destinos inequívocos. Convites novos atribuem Visualizador por padrão, com QA apenas por atribuição expressa autorizada. Contas fictícias podem ser desativadas após identificação e confirmação. A decisão por conta precede a migração local. [Situação do inventário](OPEN_QUESTIONS.md#bloqueio-de-migração-para-dois-perfis)
+
 | Gate | Escopo | Responsável pela decisão | Data | Estado |
 |---|---|---|---|---|
 | GATE 00 | Inventário e análise da fundação | Responsável pelo produto | 03/12/2026 | Análise entregue |
@@ -77,3 +83,37 @@ O responsável pelo produto aprovou com ressalvas a entrega local de Projetos e 
 ## Autorização da Etapa 05.1 — CASE — 04/12/2026
 
 Autorizado o núcleo CASE após revisão técnica direcionada no recorte local, incluindo cenários tradicional/BDD, etapas, aprovação, ciclo de vida, histórico, classificações e complexidades, vínculos com requisitos, cobertura real, controles RBAC e interfaces. A autorização preserva os lotes LIB, DATA, PLAN e EXEC para decisões posteriores, bem como os gates e pendências existentes. [Plano e consolidação](STAGE_05_TEST_CASES_PLAN.md)
+
+## Autorização da transição local de perfis — 08/12/2026
+
+O responsável aprovou perfil único, atribuição nominal para conflitos, Visualizador por padrão nos convites e proteção da última conta QA ativa. No caso das 19 contas do inventário, autorizou a desativação das contas sintéticas e a criação de novas contas pela regra aprovada. O aceite do refinamento e da simplificação permanece reservado ao responsável pelo produto. [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+
+## Aprovação técnica da simplificação — 08/12/2026
+
+O responsável aprovou tecnicamente os perfis QA e Visualizador com base nas evidências da regressão reconciliada. Autorizou o ajuste de largura das colunas da administração de usuários e a revisão visual da tela nos dois temas. O encerramento aguarda o aceite visual do responsável. A Etapa 05.2 aguarda novo planejamento para a Central de Testes. [Conferência dos 144 testes](TEST_RESULTS.md#conferência-para-o-aceite--08122026)
+
+## Aceite visual e encerramento — 08/12/2026
+
+O responsável aprovou o ajuste da tabela de usuários após a verificação nos temas claro e escuro. A simplificação de permissões para QA e Visualizador e o refinamento visual estão encerrados com as ressalvas registradas. Permanecem a reconciliação dos 144 testes, o reteste de desempenho de Projetos e Requisitos em HOM-12 e o registro do EACCES local do Turbopack com build concluído via Webpack. A Etapa 05.2 aguarda o novo planejamento da Central de Testes. [Verificação visual](TEST_RESULTS.md#ajuste-da-tabela-de-usuários--08122026) · [Homologação](OPERATIONAL_HOMOLOGATION_BACKLOG.md)
+
+## Autorização de implementação do lote 05.2 — 08/12/2026
+
+O responsável autorizou a Central de Testes no recorte Definir, com biblioteca CASE, planos, suítes estáticas, itens planejados e trilha de auditoria. A autorização mantém o aceite de 05.2 separado da implementação do lote 05.3. [Dez definições aprovadas](STAGE_05_TEST_CASES_PLAN.md#autorização-do-lote-052--08122026)
+
+## Aceite do protótipo ELOOM — 08/12/2026
+
+O responsável aprovou a direção visual ELOOM e autorizou a consolidação do Design System e sua aplicação a todas as telas existentes. A autorização preserva as regras de negócio, prevê uma única regressão completa no encerramento e mantém o lote 05.3 suspenso. O aceite se refere ao protótipo visual.
+
+## Aceite do layout de projeto — 08/12/2026
+
+O responsável aprovou o layout proposto e autorizou aplicá-lo às sete telas de projeto, com as regras de negócio e permissões vigentes. A autorização inclui os testes seletivos e a abertura da versão local para validação. O lote 05.3 permanece suspenso.
+
+Após conferir a versão local, o responsável aprovou o layout aplicado às sete telas e a remoção do contorno dos títulos ao navegar pela sidebar. O aceite visual está concluído. A aprovação se limita a essas alterações de interface, e o lote 05.3 permanece suspenso. [Evidências](TEST_RESULTS.md#layout-das-telas-de-projeto--08122026)
+
+## Autorização do lote 05.3 — 08/12/2026
+
+O responsável autorizou a implementação local do Test Runner e da execução manual, preservando o padrão ELOOM, os perfis QA e Visualizador e as dependências de 05.2. Para a cobertura validada, definiu como obrigatório todo cenário aprovado, planejado e vinculado ao requisito no ciclo. O aceite do lote 05.3 permanece humano e separado. [Regra operacional](STAGE_05_TEST_CASES_PLAN.md#cobertura-validada-no-lote-053)
+
+## Aprovação do fluxo integrado da Central — 08/12/2026
+
+O responsável validou o protótipo navegável e aprovou o fluxo integrado de Definir, Executar e Resultados. Autorizou a adequação da Central com as regras e os dados existentes e testes seletivos. O aceite da implementação segue separado. O lote 05.4 permanece pendente de autorização. [Entrega](TEST_RESULTS.md#central-de-testes--fluxo-integrado)

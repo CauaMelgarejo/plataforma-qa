@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -12,7 +11,7 @@ import {
   lockAdministration,
 } from '../administration/authorization';
 import type { Invitation, Prisma } from '../database/generated/client';
-import type { TokenState } from '../database/generated/enums';
+import type { FunctionalRole, TokenState } from '../database/generated/enums';
 import { IdentityDatabase } from '../database/identity-database';
 import { AccountSecurity, normalizeEmail } from './account-security';
 import { AuthService, type PageQuery } from './auth.service';
@@ -26,10 +25,6 @@ import { IdentityDelivery } from './identity-delivery';
 import { IdentityRateLimit } from './identity-rate-limit';
 import { newToken } from './session-security';
 
-export const invitationReceipt = {
-  message:
-    'Solicitação de convite recebida. Caso o destinatário esteja elegível, o convite será processado conforme as regras da plataforma.',
-};
 export const recoveryReceipt = {
   message:
     'Solicitação recebida. Se a conta estiver elegível, enviaremos instruções para redefinir a senha.',
@@ -43,6 +38,7 @@ function invitationView(invitation: Invitation, now: Date) {
   return {
     id: invitation.id,
     email: invitation.email,
+    role: invitation.functionalRole,
     state:
       invitation.state === 'PENDING' && invitation.expiresAt <= now
         ? ('EXPIRED' as const)
@@ -79,7 +75,7 @@ export class IdentityTokens {
       principal.userId,
     );
     if (!capabilities.includes(action)) throw new ForbiddenException();
-    return { principal, detailed: capabilities.includes('admin.users.read') };
+    return principal;
   }
 
   async list(
@@ -118,17 +114,16 @@ export class IdentityTokens {
     request: Request,
     email: string,
     emailNormalized: string,
-    requireDetailed = false,
+    role: FunctionalRole,
   ) {
     const token = newToken();
     return this.db.$transaction(async (tx) => {
       await lockAdministration(tx);
-      const { principal, detailed } = await this.authorized(
+      const principal = await this.authorized(
         request,
         'admin.invitations.issue',
         tx,
       );
-      if (requireDetailed && !detailed) return undefined;
       const previous = await tx.invitation.findFirst({
         where: { emailNormalized, state: 'PENDING' },
       });
@@ -152,6 +147,7 @@ export class IdentityTokens {
         data: {
           email,
           emailNormalized,
+          functionalRole: role,
           tokenDigest: digest('invitation', token),
           keyVersion: 1,
           issuedById: principal.userId,
@@ -164,6 +160,7 @@ export class IdentityTokens {
         actorId: principal.userId,
         resourceKind: 'Invitation',
         resourceId: invitation.id,
+        metadata: { role },
       });
       return { invitation, token, now };
     });
@@ -190,31 +187,16 @@ export class IdentityTokens {
     });
   }
 
-  private queueDelegatedInvitation(
-    request: Request,
-    email: string,
-    address: string,
-  ) {
-    const queued = this.delivery.enqueue(async () => {
-      const stored = await this.storeInvitation(request, email, address);
-      if (stored) await this.deliverInvitation(stored.invitation, stored.token);
-    });
-    if (!queued) throw new ServiceUnavailableException();
-    return { status: 202 as const, body: invitationReceipt };
-  }
-
-  async issue(request: Request, email: string) {
+  async issue(request: Request, email: string, role: FunctionalRole = 'VIS') {
     const address = normalizeEmail(email);
-    const { principal, detailed } = await this.authorized(
-      request,
-      'admin.invitations.issue',
-    );
+    const principal = await this.authorized(request, 'admin.invitations.issue');
     await this.rates.invitationActor(principal.userId);
-    if (!detailed)
-      return this.queueDelegatedInvitation(request, email, address);
-    const stored = await this.storeInvitation(request, email, address, true);
-    if (!stored) return this.queueDelegatedInvitation(request, email, address);
-    const { invitation, token, now } = stored;
+    const { invitation, token, now } = await this.storeInvitation(
+      request,
+      email,
+      address,
+      role,
+    );
     if (
       !this.delivery.enqueue(() => this.deliverInvitation(invitation, token))
     ) {
@@ -222,16 +204,13 @@ export class IdentityTokens {
         where: { id: invitation.id },
         data: { deliveryStatus: 'UNKNOWN' },
       });
-      return {
-        status: 201 as const,
-        body: invitationView({ ...invitation, deliveryStatus: 'UNKNOWN' }, now),
-      };
+      return invitationView({ ...invitation, deliveryStatus: 'UNKNOWN' }, now);
     }
-    return { status: 201 as const, body: invitationView(invitation, now) };
+    return invitationView(invitation, now);
   }
 
   async resend(request: Request, id: string) {
-    const { principal } = await this.authorized(
+    const principal = await this.authorized(
       request,
       'admin.invitations.resend',
     );
@@ -242,7 +221,7 @@ export class IdentityTokens {
     const token = newToken();
     const { invitation, now } = await this.db.$transaction(async (tx) => {
       await lockAdministration(tx);
-      const { principal: owner } = await this.authorized(
+      const owner = await this.authorized(
         request,
         'admin.invitations.resend',
         tx,
@@ -260,6 +239,7 @@ export class IdentityTokens {
         data: {
           email: previous.email,
           emailNormalized: previous.emailNormalized,
+          functionalRole: previous.functionalRole,
           supersedesId: id,
           tokenDigest: digest('invitation', token),
           keyVersion: 1,
@@ -273,7 +253,7 @@ export class IdentityTokens {
         actorId: owner.userId,
         resourceKind: 'Invitation',
         resourceId: invitation.id,
-        metadata: { supersedesId: id },
+        metadata: { supersedesId: id, role: previous.functionalRole },
       });
       return { invitation, now };
     });
@@ -292,7 +272,7 @@ export class IdentityTokens {
   async revoke(request: Request, id: string) {
     await this.db.$transaction(async (tx) => {
       await lockAdministration(tx);
-      const { principal } = await this.authorized(
+      const principal = await this.authorized(
         request,
         'admin.invitations.revoke',
         tx,
@@ -358,6 +338,7 @@ export class IdentityTokens {
             emailNormalized: row.emailNormalized,
             displayName,
             passwordHash,
+            functionalRole: row.functionalRole,
             createdAt: now,
             passwordChangedAt: now,
           },
@@ -372,6 +353,7 @@ export class IdentityTokens {
           subjectUserId: actor.id,
           resourceKind: 'Invitation',
           resourceId: row.id,
+          metadata: { role: row.functionalRole },
         });
       })
       .catch((error: unknown) => {

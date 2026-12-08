@@ -15,10 +15,9 @@ const authenticatedPages = [
   '/administracao/usuarios',
   '/administracao/equipes',
   '/administracao/convites',
-  '/administracao/perfis-permissoes',
 ];
 
-test('@audit acessibilidade das 12 telas no recorte carregado', async ({
+test('@audit acessibilidade automatizada das telas de identidade vigentes', async ({
   page,
 }) => {
   test.setTimeout(120_000);

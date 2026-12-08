@@ -38,12 +38,13 @@ export function useIdentityTheme() {
   return context;
 }
 
-export function ThemeSelector() {
+export function ThemeSelector({ id }: { id?: string } = {}) {
   const { theme, changeTheme } = useIdentityTheme();
   return (
     <label className="qa-theme-choice">
       Tema
       <Select
+        id={id}
         value={theme}
         onChange={(event) => {
           const next = themes.find(({ value }) => value === event.target.value);

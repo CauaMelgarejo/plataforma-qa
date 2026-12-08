@@ -5,18 +5,18 @@ import { AuthService } from './auth.service';
 import { AccountSecurity } from './account-security';
 import { IdentityDelivery } from './identity-delivery';
 import { IdentityRateLimit } from './identity-rate-limit';
-import { IdentityTokens, invitationReceipt } from './identity-tokens';
+import { IdentityTokens } from './identity-tokens';
 
 vi.mock('../administration/authorization', () => ({
   loadAuthorization: vi.fn(async () => ({
-    roleCodes: [],
-    capabilities: ['admin.invitations.issue'],
+    role: 'VIS',
+    capabilities: [],
   })),
   lockAdministration: vi.fn(),
 }));
 
-describe('emissão delegada de convites', () => {
-  it('responde com 202 e corpo neutro, sem aguardar consulta de estado ou entrega', async () => {
+describe('emissão de convites por perfil', () => {
+  it('nega Visualizador antes de consultar destinatário ou enfileirar entrega', async () => {
     const transaction = vi.fn();
     const database = {
       $transaction: transaction,
@@ -36,17 +36,17 @@ describe('emissão delegada de convites', () => {
     );
     const request = { method: 'POST' } as Request;
 
-    const replies = await Promise.all([
-      service.issue(request, 'existente@example.test'),
-      service.issue(request, 'indisponivel@example.test'),
-      service.issue(request, 'nova@example.test'),
-    ]);
-    for (const answer of replies) {
-      expect(answer).toEqual({ status: 202, body: invitationReceipt });
-      expect(Object.keys(answer.body)).toEqual(['message']);
+    for (const email of [
+      'existente@example.test',
+      'indisponivel@example.test',
+      'nova@example.test',
+    ]) {
+      await expect(service.issue(request, email)).rejects.toMatchObject({
+        status: 403,
+      });
     }
-    expect(enqueue).toHaveBeenCalledTimes(3);
-    expect(invitationActor).toHaveBeenCalledTimes(3);
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(invitationActor).not.toHaveBeenCalled();
     expect(transaction).not.toHaveBeenCalled();
   });
 });

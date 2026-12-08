@@ -1,5 +1,21 @@
 # Continuidade da sessão
 
+O protótipo do fluxo integrado da Central foi aprovado, e a adequação foi implementada no recorte 05.3. Aguardam aceite a entrega integrada e os lotes aplicáveis. As rotas históricas de cenários permanecem acessíveis. [Autorização](APPROVALS.md#aprovação-do-fluxo-integrado-da-central--08122026) · [Verificações](TEST_RESULTS.md#central-de-testes--fluxo-integrado)
+
+O lote 05.3 foi implementado e verificado em ambiente descartável em loopback. Aguardar o aceite humano do Test Runner. A autorização de 05.3 é independente do aceite de 05.2. O lote 05.4 requer autorização própria e formalização de PEN-004 e PEN-005 antes dos uploads. [Entrega e verificações](TEST_RESULTS.md#test-runner-e-execução-manual--lote-053)
+
+A Central de Testes 05.2 foi validada em uma instância descartável em loopback e aguarda aceite humano. A migração e os testes da Central usaram banco separado da demonstração de perfis. A simplificação e o refinamento permanecem encerrados com as ressalvas registradas. [Entrega de 05.2](TEST_RESULTS.md#central-de-testes--lote-052) · [Encerramento anterior](APPROVALS.md#aceite-visual-e-encerramento--08122026)
+
+## Reformulação global de UX/UI — 08/12/2026
+
+- O diagnóstico no navegador confirmou Tailwind e tokens ativos nas telas observadas. As capturas de login, projetos, formulário, Central e usuários registram controles nativos com estilos divergentes, contexto duplicado na Central e problemas de distribuição de largura.
+- O protótipo separado do código da aplicação representa shell, sidebar, listagem, formulário e Central com dados fictícios. Foram verificados os temas claro e escuro, a sidebar recolhível, a seleção de plano e suíte, o fechamento por Escape e a Central em 390 px com rolagem contida na tabela. A inspeção não incluiu tecnologia assistiva nem execução da suíte automatizada.
+- A referência visual oficial para os próximos módulos é ELOOM (`eloom-visual`, `BRAND.md` e `brand.ts`). O protótipo ELOOM substitui a proposta inicial e preserva a marca Plataforma QA. Usa `#0F766E`, Plus Jakarta Sans, Space Grotesk, CTAs de 44 px, busca em pílula, abas segmentadas e status com ponto e texto. As superfícies adicionais do tema escuro e o foco explícito são adaptações locais.
+- Protótipo servido em `http://127.0.0.1:43942/#central`. Verificações seletivas em navegador a 1280 e 390 px cobriram temas, navegação, alinhamento, estados vazios, hover, foco e fechamento de diálogo por Escape. O contraste medido do texto do botão primário foi 5,47:1 nos dois temas. Foram corrigidos o alinhamento do formulário, a distribuição dos controles da Central e um conflito de nomes que impedia a listagem de projetos no protótipo.
+- Protótipo aprovado pelo responsável. O padrão foi aplicado à aplicação e ao catálogo, com 148 casos distintos aprovados na regressão local após retestes pontuais. A demonstração da aplicação está em `http://127.0.0.1:43954/login`, com dados fictícios. O lote 05.3 permanece suspenso. CA-DS-05 continua parcialmente verificado e o roteiro de leitor de tela segue obrigatório na homologação. [Aceite](APPROVALS.md#aceite-do-protótipo-eloom--08122026) · [Resultados](TEST_RESULTS.md#reformulação-global-eloom--08122026)
+
+O responsável validou a demonstração local e aprovou o layout aplicado às sete telas de projeto e a remoção do contorno dos títulos na navegação pela sidebar. A demonstração corrigida usou dados fictícios e preservou o foco visível por teclado nos links. [Aceite](APPROVALS.md#aceite-do-layout-de-projeto--08122026)
+
 A [diretriz de testes seletivos](../05-quality/TEST_STRATEGY.md#níveis-de-validação) vale desde a Etapa 04. A Etapa 04 mantém o [aceite humano com ressalvas](APPROVALS.md#aceite-humano-da-etapa-04--04122026). O [lote 05.1 de CASE](STAGE_05_TEST_CASES_PLAN.md#entrega-local-do-lote-051) aguarda aceite humano. Acompanhar as dependências registradas e iniciar lotes posteriores somente sob autorização.
 
 Em 03/12/2026, o responsável aprovou formalmente o GATE 04 com ressalvas. A Etapa 01 — Fundação Técnica está concluída. CA-FUND-010 foi aprovado com a correção e a reauditoria favorável. CA-FUND-022 foi aceito com ressalva, com evidência histórica ainda insuficiente. O aceite reconheceu os 56 testes aprovados da remediação.

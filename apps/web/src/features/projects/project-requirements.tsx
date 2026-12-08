@@ -1,5 +1,7 @@
 'use client';
 
+import { DataTable } from '@/components/data/table';
+import { StatusIndicator } from '@/components/feedback/states';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { EmptyState } from '@/components/feedback/states';
@@ -11,9 +13,20 @@ import {
   type CoverageValue,
 } from '@/features/cases/case-model';
 import { showDate } from '@/features/identity/common';
+import {
+  rememberListPosition,
+  RestoreListPosition,
+} from '@/features/identity/list-position';
 import { allowed, paths, stateLabel, type Project } from './project-pages';
 import type { ProjectModule } from './project-tree';
-import { ActionForm, Field, Listing, Resource, text } from './resources';
+import {
+  ActionForm,
+  Field,
+  Listing,
+  ProjectRecord,
+  Resource,
+  text,
+} from './resources';
 
 type Requirement = {
   id: string;
@@ -338,12 +351,22 @@ function ItemList({
   );
 }
 
-function RequirementDetail({ project, id }: { project: Project; id: string }) {
+function RequirementDetail({
+  project,
+  id,
+  returnTo,
+}: {
+  project: Project;
+  id: string;
+  returnTo: string;
+}) {
   const { api, page } = paths(project.id);
   const path = api + '/requirements/' + encodeURIComponent(id);
   return (
     <>
-      <Link href={page + '/requisitos'}>Voltar a requisitos</Link>
+      <Link className="qa-case-target" href={returnTo}>
+        Voltar à lista
+      </Link>
       <Resource<Requirement> path={path}>
         {(requirement, refresh) => {
           const archived = requirement.state === 'ARCHIVED';
@@ -351,11 +374,13 @@ function RequirementDetail({ project, id }: { project: Project; id: string }) {
           return (
             <>
               <Card>
-                <h2>{requirement.title}</h2>
+                <h1 tabIndex={-1}>{requirement.title}</h1>
                 <div className="qa-actions">
                   <span>{requirement.code}</span>
                   <Badge>{priorityLabel(requirement.priority)}</Badge>
-                  <Badge>{stateLabel(requirement.state)}</Badge>
+                  <StatusIndicator>
+                    {stateLabel(requirement.state)}
+                  </StatusIndicator>
                 </div>
                 <p>{requirement.description}</p>
               </Card>
@@ -460,22 +485,48 @@ function RequirementDetail({ project, id }: { project: Project; id: string }) {
   );
 }
 
+export type RequirementSearch = {
+  s: string;
+  state: 'ACTIVE' | 'ARCHIVED';
+  priority: string;
+  matrix: boolean;
+};
+
 export function ProjectRequirements({
   project,
   parts,
+  search,
+  back,
 }: {
   project: Project;
   parts: string[];
+  search: RequirementSearch;
+  back: string;
 }) {
   const router = useRouter();
   const { api, page } = paths(project.id);
-  const [state, setState] = useState('ACTIVE');
-  const [priority, setPriority] = useState('');
-  const [search, setSearch] = useState('');
-  const [term, setTerm] = useState('');
   const rules = api + '/requirements';
   const trace = parts[0] === 'rastreabilidade';
-  const filter = { state, priority, s: term };
+  const { state, priority, s } = search;
+  const filter = { state, priority, s };
+  const query = new URLSearchParams({ state });
+  if (s) query.set('s', s);
+  if (priority) query.set('priority', priority);
+  if (back) query.set('voltar', back);
+  const returnTo =
+    page +
+    (search.matrix ? '/rastreabilidade' : '/requisitos') +
+    '?' +
+    query.toString();
+  const requirementList = page + '/requisitos';
+  const listSection = trace ? '/rastreabilidade' : '/requisitos';
+  const linkTo = (id: string) =>
+    requirementList +
+    '/' +
+    id +
+    '?' +
+    query.toString() +
+    (trace ? '&origem=matriz' : '');
   if (
     !trace &&
     parts[1] === 'novo' &&
@@ -484,16 +535,17 @@ export function ProjectRequirements({
   ) {
     return (
       <>
-        <h2>Novo requisito</h2>
-        <Link href={page + '/requisitos'}>Voltar a requisitos</Link>
+        <h1 tabIndex={-1}>Novo requisito</h1>
+        <Link className="qa-case-target" href={returnTo}>
+          Voltar a requisitos
+        </Link>
         <ActionForm
           method="POST"
           path={rules}
           label="Criar requisito"
+          editor
           build={requireFields}
-          after={(value) =>
-            router.push(page + '/requisitos/' + (value as Requirement).id)
-          }
+          after={(value) => router.push(linkTo((value as Requirement).id))}
         >
           <Fields api={api} />
         </ActionForm>
@@ -501,30 +553,45 @@ export function ProjectRequirements({
     );
   }
   if (!trace && parts[1])
-    return <RequirementDetail project={project} id={parts[1]} />;
+    return (
+      <RequirementDetail project={project} id={parts[1]} returnTo={returnTo} />
+    );
   return (
     <>
-      <h2>{trace ? 'Matriz de rastreabilidade' : 'Requisitos'}</h2>
-      {trace ? (
-        <p>Os requisitos arquivados ficam fora da base ativa.</p>
-      ) : (
-        project.state === 'ACTIVE' &&
-        allowed(project, 'prj.requirements.create') && (
-          <Link href={page + '/requisitos/novo'}>Novo requisito</Link>
-        )
-      )}
+      <div className="qa-section-header">
+        <div>
+          <h1 tabIndex={-1}>
+            {trace ? 'Matriz de rastreabilidade' : 'Requisitos'}
+          </h1>
+          {trace ? (
+            <p>
+              A cobertura conta requisitos ativos com pelo menos um cenário
+              aprovado. A cobertura validada depende de resultados de execução.
+            </p>
+          ) : (
+            <p>Consulte os requisitos do projeto e os cenários associados.</p>
+          )}
+        </div>
+        {!trace &&
+          project.state === 'ACTIVE' &&
+          allowed(project, 'prj.requirements.create') && (
+            <Link
+              appearance="primary"
+              href={linkTo('novo')}
+              onClick={rememberListPosition}
+            >
+              Novo requisito
+            </Link>
+          )}
+      </div>
       <form
-        className="qa-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          setState(text(data, 'state') || 'ACTIVE');
-          setPriority(text(data, 'priority'));
-          setTerm(text(data, 's'));
-          setSearch(text(data, 's'));
-        }}
+        className="qa-form qa-filter-bar"
+        aria-label="Filtros de requisitos"
+        action={page + listSection}
+        key={query.toString()}
       >
-        <Field name="s" label="Pesquisar requisito" value={search} />
+        {back && <input type="hidden" name="voltar" value={back} />}
+        <Field name="s" label="Pesquisar requisito" type="search" value={s} />
         <Field name="state" label="Situação" options={status} value={state} />
         <Field
           name="priority"
@@ -539,57 +606,80 @@ export function ProjectRequirements({
         </div>
       </form>
       {trace ? (
-        <Listing<TraceRow> path={rules + '/matrix'} filters={filter}>
+        <Listing<TraceRow>
+          path={rules + '/matrix'}
+          filters={filter}
+          rememberPage
+        >
           {(rows, _refresh, data) => {
             const summary = data as CoverageSummary | undefined;
             return (
               <>
+                <RestoreListPosition />
                 {summary && (
-                  <dl>
-                    <dt>Requisitos ativos nos filtros aplicados</dt>
-                    <dd>{summary.activeRequirementCount}</dd>
-                    <dt>Requisitos ativos com cenário aprovado</dt>
-                    <dd>{summary.coveredRequirementCount ?? 'N/D'}</dd>
-                    <dt>Cobertura de requisitos</dt>
-                    <dd>{formatCoverage(summary.requirementCoverage)}</dd>
-                    <dt>Cobertura validada</dt>
-                    <dd>{formatCoverage(summary.validatedCoverage)}</dd>
+                  <dl className="qa-matrix-summary">
+                    <div>
+                      <dt>Requisitos ativos nos filtros aplicados</dt>
+                      <dd>{summary.activeRequirementCount}</dd>
+                    </div>
+                    <div>
+                      <dt>Requisitos ativos com cenário aprovado</dt>
+                      <dd>{summary.coveredRequirementCount ?? 'N/D'}</dd>
+                    </div>
+                    <div>
+                      <dt>Cobertura de requisitos</dt>
+                      <dd>{formatCoverage(summary.requirementCoverage)}</dd>
+                    </div>
+                    <div>
+                      <dt>Cobertura validada</dt>
+                      <dd>{formatCoverage(summary.validatedCoverage)}</dd>
+                    </div>
                   </dl>
                 )}
                 {rows.length ? (
-                  <div className="qa-table-wrap">
-                    <table className="qa-project-matrix">
-                      <caption>Requisitos do projeto</caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Identificador</th>
-                          <th scope="col">Título</th>
-                          <th scope="col">Módulo</th>
-                          <th scope="col">Prioridade</th>
-                          <th scope="col">Situação</th>
-                          <th scope="col">Cobertura</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((row) => (
-                          <tr key={row.requirementId}>
-                            <td>{row.code}</td>
-                            <td>
-                              <Link
-                                href={page + '/requisitos/' + row.requirementId}
-                              >
-                                {row.title}
-                              </Link>
-                            </td>
-                            <td>{row.moduleName ?? 'Sem módulo'}</td>
-                            <td>{priorityLabel(row.priority)}</td>
-                            <td>{stateLabel(row.state)}</td>
-                            <td>{formatCoverage(row.coverage)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <DataTable
+                    caption="Requisitos do projeto"
+                    rows={rows}
+                    rowKey={(row) => row.requirementId}
+                    columns={[
+                      {
+                        id: 'record',
+                        header: 'Código e título',
+                        isRowHeader: true,
+                        cell: (row) => (
+                          <ProjectRecord
+                            href={linkTo(row.requirementId)}
+                            title={row.title}
+                            code={row.code}
+                          />
+                        ),
+                      },
+                      {
+                        id: 'module',
+                        header: 'Módulo',
+                        cell: (row) => row.moduleName ?? 'Sem módulo',
+                      },
+                      {
+                        id: 'priority',
+                        header: 'Prioridade',
+                        cell: (row) => priorityLabel(row.priority),
+                      },
+                      {
+                        id: 'state',
+                        header: 'Situação',
+                        cell: (row) => (
+                          <StatusIndicator>
+                            {stateLabel(row.state)}
+                          </StatusIndicator>
+                        ),
+                      },
+                      {
+                        id: 'coverage',
+                        header: 'Cobertura',
+                        cell: (row) => formatCoverage(row.coverage),
+                      },
+                    ]}
+                  />
                 ) : (
                   <EmptyState title="Nenhum requisito na matriz" />
                 )}
@@ -598,24 +688,53 @@ export function ProjectRequirements({
           }}
         </Listing>
       ) : (
-        <Listing<Requirement> path={rules} filters={filter}>
+        <Listing<Requirement> path={rules} filters={filter} rememberPage>
           {(rows) =>
             rows.length ? (
-              <ul className="qa-project-list">
-                {rows.map((row) => (
-                  <li key={row.id}>
-                    <Card>
-                      <div className="qa-actions">
-                        <Link href={page + '/requisitos/' + row.id}>
-                          {row.title}
-                        </Link>
-                        <span>{row.code}</span>
-                        <Badge>{priorityLabel(row.priority)}</Badge>
-                      </div>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <RestoreListPosition />
+                <DataTable
+                  caption="Requisitos"
+                  rows={rows}
+                  rowKey={(row) => row.id}
+                  columns={[
+                    {
+                      id: 'record',
+                      header: 'Código e título',
+                      isRowHeader: true,
+                      cell: (row) => (
+                        <ProjectRecord
+                          href={linkTo(row.id)}
+                          title={row.title}
+                          code={row.code}
+                        />
+                      ),
+                    },
+                    {
+                      id: 'module',
+                      header: 'Módulo',
+                      cell: (row) =>
+                        row.moduleId ? 'Vinculado' : 'Sem módulo',
+                    },
+                    {
+                      id: 'priority',
+                      header: 'Prioridade',
+                      cell: (row) => priorityLabel(row.priority),
+                    },
+                    {
+                      id: 'state',
+                      header: 'Situação',
+                      cell: (row) => (
+                        <StatusIndicator
+                          tone={row.state === 'ACTIVE' ? 'success' : 'neutral'}
+                        >
+                          {stateLabel(row.state)}
+                        </StatusIndicator>
+                      ),
+                    },
+                  ]}
+                />
+              </>
             ) : (
               <EmptyState title="Nenhum requisito encontrado" />
             )

@@ -8,9 +8,10 @@ import {
 import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import { databaseClock, writeIdentityAudit } from '../auth/identity-audit';
-import type { Prisma, RoleCode } from '../database/generated/client.js';
+import type { Prisma } from '../database/generated/client.js';
 import { IdentityDatabase } from '../database/identity-database';
 import {
+  calculateProjectCapabilities,
   lockProject,
   projectAuditScope,
   ProjectAuthorizationService,
@@ -23,20 +24,6 @@ type PageQuery = {
   s?: string;
   linkState: 'ACTIVE' | 'ENDED';
 };
-
-const managementRoles: readonly RoleCode[] = ['ADM', 'LQA', 'LD'];
-const userRoles = {
-  roles: {
-    where: { revokedAt: null },
-    select: { role: { select: { code: true } } },
-  },
-} as const;
-
-function hasEligibleManagementProfile(
-  roles: readonly { role: { code: RoleCode } }[],
-) {
-  return roles.some(({ role }) => managementRoles.includes(role.code));
-}
 
 function scope(
   actorId: string,
@@ -99,7 +86,7 @@ async function bumpRevision(context: ProjectContext): Promise<string> {
 }
 
 function writeAudit(
-  { tx, actorId, authorization, project }: ProjectContext,
+  { tx, actorId, project }: ProjectContext,
   action: string,
   resourceId: string,
   metadata: Prisma.InputJsonObject,
@@ -112,7 +99,7 @@ function writeAudit(
     metadata: {
       ...metadata,
       linkId: resourceId,
-      scope: projectAuditScope(authorization),
+      scope: projectAuditScope(),
     },
   });
 }
@@ -123,7 +110,9 @@ const memberSelect = {
   startedAt: true,
   endedAt: true,
   isManager: true,
-  user: { select: { displayName: true, disabledAt: true, ...userRoles } },
+  user: {
+    select: { displayName: true, disabledAt: true, functionalRole: true },
+  },
 } as const;
 type MemberRow = Prisma.ProjectMemberGetPayload<{
   select: typeof memberSelect;
@@ -133,12 +122,8 @@ function memberView({ user, ...link }: MemberRow, projectRevision: string) {
   return {
     ...link,
     label: user.displayName,
-    isManager:
-      link.isManager &&
-      !link.endedAt &&
-      !user.disabledAt &&
-      hasEligibleManagementProfile(user.roles),
-    roleCodes: user.roles.map(({ role }) => role.code).sort(),
+    isManager: link.isManager && !link.endedAt && !user.disabledAt,
+    role: user.functionalRole,
     projectRevision,
   };
 }
@@ -299,12 +284,7 @@ export class ProjectAclService {
         });
         if (!existing) throw new NotFoundException();
         assertRevision(project, expectedRevision);
-        if (
-          existing.endedAt ||
-          (isManager &&
-            (existing.user.disabledAt ||
-              !hasEligibleManagementProfile(existing.user.roles)))
-        )
+        if (existing.endedAt || (isManager && existing.user.disabledAt))
           throw new ConflictException();
         if (existing.isManager === isManager)
           return memberView(existing, String(project.revision));
@@ -470,13 +450,13 @@ export class ProjectAclService {
           where: { ...where, ...(id && { id: { gt: id } }) },
           orderBy: { id: 'asc' },
           take: query.limit + 1,
-          select: { id: true, displayName: true, ...userRoles },
+          select: { id: true, displayName: true, functionalRole: true },
         });
         return page(
-          rows.map(({ id, displayName, roles }) => ({
+          rows.map(({ id, displayName, functionalRole }) => ({
             id,
             label: displayName,
-            roleCodes: roles.map(({ role }) => role.code).sort(),
+            role: functionalRole,
           })),
           query.limit,
           key,
@@ -546,12 +526,7 @@ export class ProjectAclService {
         const project = await tx.project.findUnique({
           where: { id: projectId },
         });
-        const caps = await this.authz.evaluate(
-          tx,
-          projectId,
-          actorId,
-          authorization,
-        );
+        const caps = calculateProjectCapabilities(authorization.role);
         if (!project || !caps.includes('prj.read'))
           throw new NotFoundException();
         visibleProject = projectId;
@@ -568,12 +543,10 @@ export class ProjectAclService {
           if (!userId) continue;
           const user = await tx.user.findFirst({
             where: { id: userId, disabledAt: null },
-            select: { id: true, ...userRoles },
+            select: { id: true },
           });
           if (!user) throw new NotFoundException();
           const shouldManage = input.managerUserId === userId;
-          if (shouldManage && !hasEligibleManagementProfile(user.roles))
-            throw new ConflictException();
           const member = await tx.projectMember.findFirst({
             where: { projectId, userId, endedAt: null },
             select: { id: true, isManager: true },

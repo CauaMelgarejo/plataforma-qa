@@ -3,13 +3,15 @@ import 'server-only';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 
 const uuid = '[0-9a-fA-F-]{36}';
-const permission = 'admin\\.[a-z][a-z.-]{1,70}';
-const role = '(?:ADM|LQA|QA|DEV|LD|VIS)';
 const project = '/projects/' + uuid;
 const modulePath = project + '/modules/' + uuid;
 const requirement = project + '/requirements/' + uuid;
 const caseCollection = project + '/cases';
 const testCase = caseCollection + '/' + uuid;
+const executionCollection = project + '/test-executions';
+const planCollection = project + '/test-plans';
+const testPlan = planCollection + '/' + uuid;
+const testSuite = testPlan + '/suites/' + uuid;
 const member = project + '/members/' + uuid;
 const itemCollection = requirement + '/(?:business-rules|acceptance-criteria)';
 const routeRules: ReadonlyArray<readonly [string, string]> = [
@@ -27,16 +29,12 @@ const routeRules: ReadonlyArray<readonly [string, string]> = [
   ['GET', '/users'],
   ['GET|PATCH', '/users/' + uuid],
   ['POST', '/users/' + uuid + '/(?:deactivate|reactivate|sessions/revoke-all)'],
-  ['GET|PUT', '/users/' + uuid + '/roles'],
-  ['GET', '/users/' + uuid + '/permissions'],
-  ['PUT', '/users/' + uuid + '/permissions/' + permission],
+  ['PUT', '/users/' + uuid + '/profile'],
   ['GET|POST', '/teams'],
   ['GET|PATCH', '/teams/' + uuid],
   ['POST', '/teams/' + uuid + '/archive'],
   ['GET', '/teams/' + uuid + '/members'],
   ['PUT|DELETE', '/teams/' + uuid + '/members/' + uuid],
-  ['GET', '/roles(?:/' + role + ')?'],
-  ['GET', '/permissions'],
   ['GET|POST', '/projects'],
   ['GET', '/projects/options/principals'],
   ['GET|PATCH', project],
@@ -68,6 +66,19 @@ const routeRules: ReadonlyArray<readonly [string, string]> = [
   ['GET', testCase + '/(?:history|requirements)'],
   ['POST', testCase + '/(?:approve|archive|reactivate)'],
   ['PUT', testCase + '/requirements/' + uuid],
+  ['GET|POST', executionCollection],
+  ['GET', executionCollection + '/workspace'],
+  ['GET|PATCH', executionCollection + '/' + uuid],
+  ['GET', '/test-executions/active'],
+  ['GET|POST', planCollection],
+  ['GET', planCollection + '/library'],
+  ['GET|PATCH', testPlan],
+  ['GET', testPlan + '/history'],
+  ['GET', testPlan + '/cases'],
+  ['POST', testPlan + '/(?:suites|state)'],
+  ['PATCH', testSuite],
+  ['POST', testSuite + '/(?:move|archive)'],
+  ['GET|POST|PUT', testSuite + '/cases'],
 ];
 
 const routes = routeRules.map(([methods, path]) => ({

@@ -7,7 +7,6 @@ import {
 import type { Request } from 'express';
 import {
   type Authorization,
-  essentialAdministrationCodes,
   loadAuthorization,
   lockAdministration,
 } from '../administration/authorization';
@@ -16,74 +15,54 @@ import { IdentityDatabase } from '../database/identity-database';
 import {
   Prisma,
   type Project,
-  type RoleCode,
+  type FunctionalRole,
 } from '../database/generated/client.js';
 
-const administrationRoles = ['ADM', 'LQA', 'LD'] as const;
-const editingRoles = ['ADM', 'LQA', 'QA', 'LD'] as const;
-const readingRoles = ['ADM', 'LQA', 'QA', 'DEV', 'LD', 'VIS'] as const;
+const projectOperations = {
+  'prj.read': 'read',
+  'prj.update': 'write',
+  'prj.archive': 'write',
+  'prj.reactivate': 'write',
+  'prj.depth.update': 'write',
+  'prj.owner.transfer': 'write',
+  'prj.members.manage': 'write',
+  'prj.members.managers.update': 'write',
+  'prj.teams.manage': 'write',
+  'prj.modules.create': 'write',
+  'prj.modules.update': 'write',
+  'prj.modules.move': 'write',
+  'prj.modules.order': 'write',
+  'prj.modules.archive': 'write',
+  'prj.modules.reactivate': 'write',
+  'prj.requirements.read': 'read',
+  'prj.requirements.create': 'write',
+  'prj.requirements.update': 'write',
+  'prj.requirements.archive': 'write',
+  'prj.requirements.reactivate': 'write',
+  'prj.requirements.items.update': 'write',
+  'prj.requirements.history.read': 'read',
+  'prj.traceability.read': 'read',
+  'case.read': 'read',
+  'case.edit': 'write',
+  'case.settings.manage': 'write',
+  'prj.recover': 'write',
+} as const;
 
-export const projectCapabilityRoles = {
-  'prj.read': readingRoles,
-  'prj.update': administrationRoles,
-  'prj.archive': administrationRoles,
-  'prj.reactivate': administrationRoles,
-  'prj.depth.update': administrationRoles,
-  'prj.owner.transfer': administrationRoles,
-  'prj.members.manage': administrationRoles,
-  'prj.members.managers.update': administrationRoles,
-  'prj.teams.manage': administrationRoles,
-  'prj.modules.create': editingRoles,
-  'prj.modules.update': editingRoles,
-  'prj.modules.move': administrationRoles,
-  'prj.modules.order': administrationRoles,
-  'prj.modules.archive': administrationRoles,
-  'prj.modules.reactivate': administrationRoles,
-  'prj.requirements.read': readingRoles,
-  'prj.requirements.create': editingRoles,
-  'prj.requirements.update': editingRoles,
-  'prj.requirements.archive': administrationRoles,
-  'prj.requirements.reactivate': administrationRoles,
-  'prj.requirements.items.update': editingRoles,
-  'prj.requirements.history.read': readingRoles,
-  'prj.traceability.read': readingRoles,
-  'case.read': readingRoles,
-  'case.edit': ['ADM', 'LQA', 'QA'],
-  'case.settings.manage': ['ADM', 'LQA'],
-} satisfies Record<string, readonly RoleCode[]>;
-
-export function canCreateProject(authorization: Authorization): boolean {
-  return (
-    authorization.roleCodes.includes('ADM') ||
-    authorization.roleCodes.includes('LQA')
-  );
+export function canCreateProject({ role }: Authorization): boolean {
+  return role === 'QA';
 }
 
-export function canRecoverProject(authorization: Authorization): boolean {
-  return (
-    authorization.roleCodes.includes('ADM') &&
-    essentialAdministrationCodes.every((code) =>
-      authorization.capabilities.includes(code),
-    )
-  );
-}
-
-export function projectAuditScope(authorization: Authorization) {
-  return authorization.roleCodes.includes('ADM')
-    ? 'GLOBAL_PROJECTS'
-    : 'PROJECT_MEMBERSHIP';
+export function projectAuditScope() {
+  return 'GLOBAL_PROJECTS' as const;
 }
 
 export function calculateProjectCapabilities(
-  roles: readonly RoleCode[],
-  hasActiveMembership: boolean,
+  role: FunctionalRole | null,
 ): string[] {
-  if (!roles.includes('ADM') && !hasActiveMembership) return [];
-  return Object.entries(projectCapabilityRoles)
-    .filter(([, allowed]) =>
-      roles.some((role) => (allowed as readonly RoleCode[]).includes(role)),
-    )
-    .map(([capability]) => capability)
+  if (!role) return [];
+  return Object.entries(projectOperations)
+    .filter(([, mode]) => role === 'QA' || mode === 'read')
+    .map(([code]) => code)
     .sort();
 }
 
@@ -172,25 +151,6 @@ export class ProjectAuthorizationService {
     );
   }
 
-  async evaluate(
-    tx: Prisma.TransactionClient,
-    projectId: string,
-    actorId: string,
-    authorization?: Authorization,
-  ): Promise<string[]> {
-    const global = authorization ?? (await loadAuthorization(tx, actorId));
-    const { roleCodes } = global;
-    if (roleCodes.includes('ADM')) {
-      const caps = calculateProjectCapabilities(roleCodes, false);
-      if (canRecoverProject(global)) caps.push('prj.recover');
-      return caps;
-    }
-    return calculateProjectCapabilities(
-      roleCodes,
-      await activeProjectMembership(tx, projectId, actorId),
-    );
-  }
-
   requireActiveProjectOwner(
     tx: Prisma.TransactionClient,
     projectId: string,
@@ -225,15 +185,10 @@ export class ProjectAuthorizationService {
   ): Promise<T> {
     return this.withGlobal(request, mode !== 'read', async (context) => {
       if (mode !== 'read') await lockProject(context.tx, projectId);
-      const [project, caps] = await Promise.all([
-        context.tx.project.findUnique({ where: { id: projectId } }),
-        this.evaluate(
-          context.tx,
-          projectId,
-          context.actorId,
-          context.authorization,
-        ),
-      ]);
+      const project = await context.tx.project.findUnique({
+        where: { id: projectId },
+      });
+      const caps = calculateProjectCapabilities(context.authorization.role);
       if (!project || !caps.includes('prj.read')) throw new NotFoundException();
       const scoped = { ...context, project, caps };
       const resource = await resolve(scoped);

@@ -69,7 +69,15 @@ test('CA-SEC-11 e CA-SEC-21 · administrar equipe e membros pelo navegador', asy
 
   await page.getByLabel('Situação da equipe').selectOption('ARCHIVED');
   await expect(team.getByText('Arquivada', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Perfis e permissões' }).click();
-  const catalog = page.getByRole('table', { name: 'Catálogo de perfis' });
-  await expect(catalog.getByRole('row')).toHaveCount(7);
+  await expect(
+    page.getByRole('link', { name: 'Perfis e permissões' }),
+  ).toHaveCount(0);
+  await page.getByRole('link', { name: 'Usuários', exact: true }).click();
+  const users = page.getByRole('table', { name: 'Usuários' });
+  await expect(
+    users.getByRole('columnheader', { name: 'Perfil' }),
+  ).toBeVisible();
+  await expect(
+    users.getByRole('button', { name: 'Alterar perfil' }).first(),
+  ).toBeVisible();
 });

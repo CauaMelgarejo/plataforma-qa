@@ -76,6 +76,10 @@ GRANT SELECT ON "Role", "Permission", "RolePermission" TO qa_projects_runtime;
 GRANT SELECT, INSERT ON "AuditLog", "RequirementHistory", "TestCaseHistory" TO qa_projects_runtime;
 GRANT SELECT, INSERT, UPDATE ON "CaseClassification", "CaseComplexity", "TestCase", "TestCaseRequirement" TO qa_projects_runtime;
 GRANT SELECT, INSERT, DELETE ON "TestCaseStep" TO qa_projects_runtime;
+GRANT SELECT, INSERT, UPDATE ON "TestPlan", "TestSuite", "TestSuiteItem" TO qa_projects_runtime;
+GRANT SELECT, INSERT ON "TestPlanCycle", "TestPlanItem" TO qa_projects_runtime;
+GRANT SELECT, INSERT, UPDATE ON "TestExecution", "TestExecutionStep", "TestExecutionInterval" TO qa_projects_runtime;
+GRANT SELECT, INSERT ON "TestExecutionEvent" TO qa_projects_runtime;
 GRANT SELECT, INSERT, UPDATE ON "User", "Invitation", "Session", "PasswordResetToken",
   "UserRole", "UserPermission", "Team", "TeamMember", "RateLimitBucket",
   "Project", "ProjectMember", "ProjectTeam", "ProjectModule", "Requirement",

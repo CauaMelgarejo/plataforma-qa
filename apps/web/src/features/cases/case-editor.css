@@ -1,0 +1,238 @@
+.qa-case-context-editor,
+.qa-case-page-editor {
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.ds-dialog:has(.qa-case-context-editor, .qa-case-page-editor) {
+  inline-size: min(100% - 2rem, 56rem);
+}
+
+.qa-case-page-editor > .qa-editor {
+  max-inline-size: 56rem;
+}
+
+.qa-case-fields {
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.95rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.qa-case-identification {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.qa-case-identification > *,
+.qa-case-steps-table .ds-field {
+  min-inline-size: 0;
+}
+
+.qa-case-description .ds-textarea,
+.qa-case-steps-table .ds-textarea {
+  min-block-size: 3.5rem;
+}
+
+.qa-case-steps {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.7rem;
+}
+
+.qa-case-steps-empty {
+  padding: 0.85rem;
+  border: 1px dashed var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-muted);
+}
+
+.qa-case-steps-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+}
+
+.qa-case-steps-table thead th {
+  padding: 0.55rem 0.6rem;
+  text-align: start;
+  background: var(--ds-shade);
+}
+
+.qa-case-steps-table thead th:first-child {
+  inline-size: 4.6rem;
+  border-start-start-radius: var(--ds-radius-lg);
+}
+
+.qa-case-steps-table thead th:last-child {
+  inline-size: 7.65rem;
+  border-start-end-radius: var(--ds-radius-lg);
+}
+
+.qa-case-steps-table tbody :is(th, td) {
+  padding: 0.5rem;
+  border-block-start: 1px solid var(--ds-line);
+  vertical-align: top;
+  background: var(--ds-surface);
+}
+
+.qa-case-steps-table tbody th {
+  padding-block-start: 0.9rem;
+  text-align: center;
+  color: var(--ds-muted);
+}
+
+.qa-case-steps-table tr:last-child th {
+  border-end-start-radius: var(--ds-radius-lg);
+}
+
+.qa-case-steps-table tr:last-child td:last-child {
+  border-end-end-radius: var(--ds-radius-lg);
+}
+
+.qa-case-steps-table tbody th:focus {
+  outline-offset: -4px;
+}
+
+.qa-case-steps-table .ds-field {
+  gap: 0;
+}
+
+.qa-case-steps-table .ds-field > .ds-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.qa-case-steps-table .ds-validation:empty {
+  display: none;
+}
+
+.qa-case-step-actions .qa-actions {
+  justify-content: flex-end;
+  gap: 0.15rem;
+}
+
+.qa-case-step-actions .ds-btn {
+  inline-size: 2rem;
+  min-inline-size: 2rem;
+  padding-inline: 0;
+}
+
+.qa-case-add-step {
+  justify-self: start;
+}
+
+.qa-case-mobile-step {
+  display: none;
+}
+
+.qa-case-support {
+  border-block-end: 1px solid var(--ds-line);
+  padding-block-end: 0.5rem;
+}
+
+.qa-case-support > summary {
+  font-weight: 650;
+}
+
+.qa-case-support[open] > summary {
+  margin-block-end: 0.55rem;
+}
+
+.qa-case-requirement-search {
+  align-items: flex-end;
+}
+
+.qa-case-requirement-search .ds-field {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.qa-case-requirement-search .ds-validation:empty {
+  display: none;
+}
+
+.qa-case-requirements-selected,
+.qa-case-requirements-options {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.qa-case-requirements-options {
+  margin-block: 0.5rem;
+}
+
+.qa-case-requirements-selected li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline: 0.45rem;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+}
+
+.qa-case-editor-actions {
+  justify-content: flex-end;
+  background: var(--ds-surface);
+}
+
+@container (max-width: 37rem) {
+  .qa-case-identification {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qa-case-steps-table,
+  .qa-case-steps-table tbody,
+  .qa-case-steps-table tbody :is(tr, th, td) {
+    display: block;
+  }
+
+  .qa-case-steps-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .qa-case-steps-table tbody :is(th, td) {
+    border-block-start: 0;
+  }
+
+  .qa-case-steps-table tbody tr + tr {
+    border-block-start: 1px solid var(--ds-line);
+  }
+
+  .qa-case-steps-table tbody th {
+    border-radius: 0;
+    background: var(--ds-shade);
+    text-align: start;
+    padding-block: 0.45rem;
+  }
+
+  .qa-case-mobile-step {
+    display: inline;
+  }
+
+  .qa-case-steps-table .ds-field > .ds-label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}

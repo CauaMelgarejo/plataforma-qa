@@ -1,5 +1,8 @@
 # Etapa 03 — Políticas de segurança propostas
 
+**Atualização de 08/12/2026.** A última conta QA ativa e a decisão por perfil vigente substituem as regras de administração e delegação descritas abaixo. Os controles independentes de identidade e segurança foram preservados. [Política vigente](../02-business/PERMISSIONS.md) · [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+
+
 As regras numeradas estão consolidadas nas [decisões aprovadas](AUTH_SECURITY_APPROVED_DECISIONS.md). As escolhas de implementação e os valores complementares abaixo dependem de revisão final.
 
 ## Fronteira web e transporte

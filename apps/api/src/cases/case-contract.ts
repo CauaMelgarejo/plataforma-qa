@@ -42,6 +42,7 @@ export const createCase = z.strictObject({
 export const updateCase = z.strictObject(fields).partial().extend({
   expectedRevision: revision,
   confirmedFormatChange: z.boolean().optional(),
+  approve: z.boolean().optional(),
 });
 export const caseRevision = z.strictObject({ expectedRevision: revision });
 export const caseLink = caseRevision.extend({ linked: z.boolean() });

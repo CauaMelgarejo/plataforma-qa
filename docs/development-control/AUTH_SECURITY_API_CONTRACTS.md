@@ -1,5 +1,8 @@
 # Etapa 03 — Contratos REST propostos
 
+**Atualização de 08/12/2026.** Para as operações de perfil e convite na versão atual, consulte o OpenAPI gerado e o contrato arquitetural. A lista abaixo registra a política da Etapa 03. [Política vigente](../02-business/PERMISSIONS.md) · [Transição](DECISION_LOG.md#transição-local-para-dois-perfis--08122026)
+
+
 **Estado:** especificação documental candidata a revisão técnica e aprovação antes de modificar o backend, o OpenAPI executável ou os tipos gerados. O prefixo, o endpoint de saúde e o formato dos erros da fundação são preservados. [Contrato oficial](../04-architecture/API_CONTRACTS.md) · [Matriz de permissões](AUTH_SECURITY_PERMISSION_MATRIX.md) · [Políticas](AUTH_SECURITY_POLICIES.md)
 
 ## Origem e contratos entre camadas

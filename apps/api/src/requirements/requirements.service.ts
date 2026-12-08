@@ -292,7 +292,7 @@ export class RequirementsService {
         projectId,
         capability,
         'write',
-        async ({ tx, actorId, project, authorization }) => {
+        async ({ tx, actorId, project }) => {
           const original = await requireScopedRequirement(tx, projectId, id);
           assertRevision(original.revision, input.expectedRevision);
           if (Boolean(original.archivedAt) === archive)
@@ -315,7 +315,7 @@ export class RequirementsService {
             requirementSnapshot(original),
             requirementSnapshot(row),
             undefined,
-            projectAuditScope(authorization),
+            projectAuditScope(),
           );
           return projectRequirement(row, project.code);
         },

@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import {
   useCallback,
   useEffect,
@@ -16,38 +15,16 @@ import {
   LoadingState,
 } from '@/components/feedback/states';
 import { FormField } from '@/components/forms/fields';
-import { Breadcrumb, Header } from '@/components/navigation/navigation';
-import { Button, Card, Input, Link, Select } from '@/components/ui/primitives';
+import { Header } from '@/components/navigation/navigation';
+import { Button, Card, Input, Select } from '@/components/ui/primitives';
 import { identityApi, IdentityRequestError } from './api';
 import { ThemeSelector, useIdentityTheme } from './theme-provider';
-import { access, type Identity, type Page, type Reason } from './types';
+import { AppShellNavigation, type ShellProject } from './app-shell';
+import type { Identity, Page, Reason } from './types';
 
 export function can(identity: Identity, ...codes: string[]) {
   return codes.some((code) => identity.capabilities.includes(code));
 }
-
-const adminLinks = [
-  {
-    href: '/administracao/usuarios',
-    text: 'Usuários',
-    permissions: access.users,
-  },
-  {
-    href: '/administracao/equipes',
-    text: 'Equipes',
-    permissions: access.teams,
-  },
-  {
-    href: '/administracao/convites',
-    text: 'Convites',
-    permissions: access.invitations,
-  },
-  {
-    href: '/administracao/perfis-permissoes',
-    text: 'Perfis e permissões',
-    permissions: access.permissions,
-  },
-];
 
 export function statusOf(error: unknown) {
   return error instanceof IdentityRequestError ? error.status : 0;
@@ -129,21 +106,33 @@ export function Feedback({
 
 export function Shell({
   title,
+  description,
+  action,
+  project,
+  projectContext = 'header',
   identity,
   children,
 }: {
   title: string;
+  description?: string;
+  action?: ReactNode;
+  project?: ShellProject;
+  projectContext?: 'header' | 'page';
   identity?: Identity;
   children: ReactNode;
 }) {
   const { theme } = useIdentityTheme();
   const heading = useRef<HTMLHeadingElement>(null);
-  const current = usePathname();
+  const main = useRef<HTMLElement>(null);
   const logout = useAction();
   const sessionActivity = useRef(0);
 
   useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
+    const sectionHeading =
+      main.current?.querySelector<HTMLElement>('h1[tabindex="-1"]');
+    (heading.current ?? sectionHeading ?? main.current)?.focus({
+      preventScroll: true,
+    });
   }, [title]);
 
   useEffect(() => {
@@ -171,74 +160,66 @@ export function Shell({
     };
   }, [identity]);
 
+  const content = (
+    <main
+      className={
+        project
+          ? 'qa-auth-main qa-project-main'
+          : identity
+            ? 'qa-auth-main'
+            : 'qa-public-main'
+      }
+      id="conteudo-identidade"
+      ref={main}
+      tabIndex={-1}
+    >
+      {!project && (
+        <div className="qa-page-header">
+          <div>
+            <h1 ref={heading} tabIndex={-1}>
+              {title}
+            </h1>
+            {description && <p>{description}</p>}
+          </div>
+          {action}
+        </div>
+      )}
+      <Feedback feedback={logout.feedback} />
+      {children}
+    </main>
+  );
+
   return (
     <div className="ds-root qa-identity" data-ds-theme={theme}>
       <a className="qa-skip" href="#conteudo-identidade">
         Ir para o conteúdo
       </a>
-      <Header
-        navigation={<strong className="qa-product">Plataforma QA</strong>}
-        breadcrumb={
-          identity && (
-            <Breadcrumb
-              items={[
-                { id: 'identity', label: 'Identidade e acesso' },
-                { id: current, label: title },
-              ]}
-            />
-          )
-        }
-        actions={
-          <div className="qa-actions">
-            <ThemeSelector />
-            {identity && (
-              <Button
-                variant="secondary"
-                busy={logout.busy}
-                onClick={() =>
-                  void logout.run(async () => {
-                    await identityApi.logout();
-                    location.assign('/login');
-                  })
-                }
-              >
-                Sair
-              </Button>
-            )}
-          </div>
-        }
-      />
-      {identity && (
-        <nav className="qa-auth-nav" aria-label="Conta e administração">
-          <Link href="/projetos" current={current.startsWith('/projetos')}>
-            Projetos
-          </Link>
-          <Link href="/conta/sessoes" current={current === '/conta/sessoes'}>
-            Minhas sessões
-          </Link>
-          <Link href="/conta/senha" current={current === '/conta/senha'}>
-            Alterar senha
-          </Link>
-          {adminLinks
-            .filter(({ permissions }) => can(identity, ...permissions))
-            .map(({ href, text }) => (
-              <Link href={href} key={href} current={current === href}>
-                {text}
-              </Link>
-            ))}
-        </nav>
+      {identity ? (
+        <AppShellNavigation
+          title={title}
+          identity={identity}
+          project={project}
+          projectContext={projectContext}
+          busy={logout.busy}
+          onLogout={() =>
+            void logout.run(async () => {
+              await identityApi.logout();
+              location.assign('/login');
+            })
+          }
+        >
+          {content}
+        </AppShellNavigation>
+      ) : (
+        <>
+          <Header
+            navigation={<strong className="qa-product">Plataforma QA</strong>}
+            breadcrumb={null}
+            actions={<ThemeSelector />}
+          />
+          {content}
+        </>
       )}
-      <main
-        className={identity ? 'qa-auth-main' : 'qa-public-main'}
-        id="conteudo-identidade"
-        tabIndex={-1}
-      >
-        <h1 ref={heading} tabIndex={-1}>
-          {title}
-        </h1>
-        <Feedback feedback={logout.feedback} />
-        {children}
-      </main>
     </div>
   );
 }
@@ -352,11 +333,36 @@ export function showDate(value: string) {
   return Number.isNaN(time.getTime()) ? 'Indisponível' : dateTime.format(time);
 }
 
-export function usePage<T>(load: (cursor: string | null) => Promise<Page<T>>) {
+export function usePage<T>(
+  load: (cursor: string | null) => Promise<Page<T>>,
+  remember?: string,
+) {
   const [navigation, setNavigation] = useState<{
     owner: typeof load;
     cursors: (string | null)[];
-  }>({ owner: load, cursors: [null] });
+  }>(() => {
+    try {
+      const saved: unknown =
+        remember && typeof window !== 'undefined'
+          ? JSON.parse(sessionStorage.getItem(remember) ?? 'null')
+          : null;
+      if (
+        Array.isArray(saved) &&
+        saved[0] === null &&
+        saved
+          .slice(1)
+          .every(
+            (entry) =>
+              typeof entry === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(entry),
+          )
+      ) {
+        return { owner: load, cursors: saved };
+      }
+    } catch {
+      // Storage is optional.
+    }
+    return { owner: load, cursors: [null] };
+  });
   const [revision, setRevision] = useState(0);
   const cursors = navigation.owner === load ? navigation.cursors : [null];
   const cursor = cursors.at(-1) ?? null;
@@ -379,12 +385,21 @@ export function usePage<T>(load: (cursor: string | null) => Promise<Page<T>>) {
         const status = statusOf(error);
         if (!active) return;
         if (status === 401) location.replace('/sessao-expirada');
+        if (status === 422 && remember && cursor) {
+          try {
+            sessionStorage.removeItem(remember);
+          } catch {
+            /* Storage is optional. */
+          }
+          setNavigation({ owner: load, cursors: [null] });
+          return;
+        }
         setResult({ owner: load, cursor, revision, error: status });
       });
     return () => {
       active = false;
     };
-  }, [cursor, load, revision]);
+  }, [cursor, load, remember, revision]);
 
   const current =
     result?.owner === load &&
@@ -393,6 +408,16 @@ export function usePage<T>(load: (cursor: string | null) => Promise<Page<T>>) {
       ? result
       : null;
   const nextCursor = current?.data?.nextCursor;
+  function go(next: (string | null)[]) {
+    if (remember) {
+      try {
+        sessionStorage.setItem(remember, JSON.stringify(next));
+      } catch {
+        /* Storage is optional. */
+      }
+    }
+    setNavigation({ owner: load, cursors: next });
+  }
 
   return {
     data: current?.data?.items,
@@ -401,13 +426,8 @@ export function usePage<T>(load: (cursor: string | null) => Promise<Page<T>>) {
     loading: current === null,
     refresh,
     pageNumber: cursors.length,
-    next: nextCursor
-      ? () => setNavigation({ owner: load, cursors: [...cursors, nextCursor] })
-      : undefined,
-    previous:
-      cursors.length > 1
-        ? () => setNavigation({ owner: load, cursors: cursors.slice(0, -1) })
-        : undefined,
+    next: nextCursor ? () => go([...cursors, nextCursor]) : undefined,
+    previous: cursors.length > 1 ? () => go(cursors.slice(0, -1)) : undefined,
   };
 }
 

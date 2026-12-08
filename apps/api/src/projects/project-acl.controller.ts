@@ -69,7 +69,7 @@ type SwaggerBodySchema = Extract<
   { schema: unknown }
 >['schema'];
 
-const profiles = z.array(z.enum(['ADM', 'LQA', 'QA', 'LD', 'DEV', 'VIS']));
+const profile = z.enum(['QA', 'VIS']);
 const memberView = z.strictObject({
   id: z.uuid(),
   userId: z.uuid(),
@@ -77,7 +77,7 @@ const memberView = z.strictObject({
   startedAt: z.iso.datetime(),
   endedAt: z.iso.datetime().nullable(),
   isManager: z.boolean(),
-  roleCodes: profiles,
+  role: profile,
   projectRevision: z.string(),
 });
 const teamView = z.strictObject({
@@ -89,7 +89,7 @@ const teamView = z.strictObject({
   projectRevision: z.string(),
 });
 const optionView = z.strictObject({ id: z.uuid(), label: z.string() });
-const memberOptionView = optionView.extend({ roleCodes: profiles });
+const memberOptionView = optionView.extend({ role: profile });
 
 function swaggerSchema(schema: z.ZodType, io: 'input' | 'output' = 'output') {
   return z.toJSONSchema(schema, {

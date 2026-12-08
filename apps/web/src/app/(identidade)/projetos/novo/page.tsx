@@ -6,7 +6,6 @@ export const metadata = { title: 'Novo projeto' };
 
 export default async function Page() {
   const identity = await requireIdentity();
-  if (!identity.roleCodes.some((item) => item === 'ADM' || item === 'LQA'))
-    redirect('/acesso-negado');
+  if (identity.role !== 'QA') redirect('/acesso-negado');
   return <NewProject identity={identity} />;
 }

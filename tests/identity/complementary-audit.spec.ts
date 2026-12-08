@@ -88,9 +88,9 @@ test('@audit sessões simultâneas, revogação seletiva e ciclo de desativaçã
     }
     const profile = (await (await first.get('/api/v1/auth/me')).json()) as {
       id: string;
-      roleCodes: string[];
+      role: 'QA' | 'VIS';
     };
-    expect(profile.roleCodes).toEqual([]);
+    expect(profile.role).toBe('VIS');
     const own = (await (await first.get('/api/v1/auth/sessions')).json()) as {
       items: { id: string; current: boolean }[];
     };
@@ -160,7 +160,7 @@ test('@audit sessões simultâneas, revogação seletiva e ciclo de desativaçã
   }
 });
 
-test('@audit composição, DENY e revogação imediata no backend', async () => {
+test('@audit perfil único e autorização imediata na mesma sessão', async () => {
   const admin = await client();
   const subject = await client();
   try {
@@ -175,14 +175,8 @@ test('@audit composição, DENY e revogação imediata no backend', async () => 
     };
     const userPath = '/users/' + id;
     expect((await admin.get('/api/v1' + userPath)).status()).toBe(200);
-    expect((await admin.get('/api/v1/roles/ADM')).status()).toBe(200);
-    expect((await admin.get('/api/v1/permissions')).status()).toBe(200);
-    expect((await admin.get('/api/v1' + userPath + '/roles')).status()).toBe(
-      200,
-    );
-    expect(
-      (await admin.get('/api/v1' + userPath + '/permissions')).status(),
-    ).toBe(200);
+    expect((await admin.get('/api/v1/roles/ADM')).status()).toBe(404);
+    expect((await admin.get('/api/v1/permissions')).status()).toBe(404);
     expect(
       (
         await change(admin, 'PATCH', userPath, {
@@ -193,65 +187,33 @@ test('@audit composição, DENY e revogação imediata no backend', async () => 
     expect(
       (await change(admin, 'PATCH', userPath, { role: 'ADM' })).status(),
     ).toBe(422);
+    const path = userPath + '/profile';
+    const upgrade = { role: 'QA', expectedRole: 'VIS', reason: 'ROLE_CHANGE' };
+    expect((await change(subject, 'PUT', path, upgrade)).status()).toBe(403);
+    expect(
+      (await change(admin, 'PUT', path, { ...upgrade, role: 'ADM' })).status(),
+    ).toBe(422);
+    expect((await change(admin, 'PUT', path, upgrade)).status()).toBe(204);
+    expect(await (await subject.get('/api/v1/auth/me')).json()).toMatchObject({
+      role: 'QA',
+    });
+    expect((await subject.get('/api/v1/users')).status()).toBe(200);
+    expect(
+      (await change(admin, 'PUT', path, { ...upgrade, role: 'VIS' })).status(),
+    ).toBe(409);
     expect(
       (
-        await change(admin, 'PUT', userPath + '/roles', {
-          roleCodes: ['QA', 'DEV'],
-          expectedRoleCodes: [],
-          reason: 'ROLE_CHANGE',
+        await change(admin, 'PUT', path, {
+          ...upgrade,
+          role: 'VIS',
+          expectedRole: 'QA',
         })
       ).status(),
     ).toBe(204);
-    expect(
-      (
-        (await (await subject.get('/api/v1/auth/me')).json()) as {
-          roleCodes: string[];
-        }
-      ).roleCodes.sort(),
-    ).toEqual(['DEV', 'QA']);
+    expect(await (await subject.get('/api/v1/auth/me')).json()).toMatchObject({
+      role: 'VIS',
+    });
     expect((await subject.get('/api/v1/users')).status()).toBe(403);
-    const grant = userPath + '/permissions/admin.invitations.issue';
-    expect(
-      (
-        await change(subject, 'PUT', grant, {
-          effect: 'ALLOW',
-          expectedEffect: 'NONE',
-          ...reason,
-        })
-      ).status(),
-    ).toBe(403);
-    expect(
-      (
-        await change(admin, 'PUT', grant, {
-          effect: 'ALLOW',
-          expectedEffect: 'NONE',
-          ...reason,
-        })
-      ).status(),
-    ).toBe(204);
-    expect(
-      (
-        await change(subject, 'POST', '/auth/invitations', {
-          email: adminEmail,
-        })
-      ).status(),
-    ).toBe(202);
-    expect(
-      (
-        await change(admin, 'PUT', grant, {
-          effect: 'DENY',
-          expectedEffect: 'ALLOW',
-          ...reason,
-        })
-      ).status(),
-    ).toBe(204);
-    expect(
-      (
-        await change(subject, 'POST', '/auth/invitations', {
-          email: adminEmail,
-        })
-      ).status(),
-    ).toBe(403);
   } finally {
     await Promise.all([admin, subject].map((actor) => actor.dispose()));
   }
@@ -264,7 +226,10 @@ test('@audit rotação, revogação e consumo único concorrente de convites', a
   const email = 'auditoria-convite@example.invalid';
   try {
     expect((await signIn(admin, adminEmail, adminPassword)).status()).toBe(201);
-    const issued = await change(admin, 'POST', '/auth/invitations', { email });
+    const issued = await change(admin, 'POST', '/auth/invitations', {
+      email,
+      role: 'QA',
+    });
     expect(issued.status()).toBe(201);
     const { id, createdAt, expiresAt } = (await issued.json()) as {
       id: string;
@@ -294,7 +259,11 @@ test('@audit rotação, revogação e consumo único concorrente de convites', a
       '/auth/invitations/' + id + '/resend',
     );
     expect(result.status()).toBe(201);
-    const freshId = ((await result.json()) as { id: string }).id;
+    const { id: freshId, role } = (await result.json()) as {
+      id: string;
+      role: string;
+    };
+    expect(role).toBe('QA');
     expect(freshId).not.toBe(id);
     expect(
       (
@@ -322,6 +291,12 @@ test('@audit rotação, revogação e consumo único concorrente de convites', a
       ),
     );
     expect(statuses.sort()).toEqual([204, 422]);
+    expect((await signIn(guest, email, 'AceitacaoSintetica!56')).status()).toBe(
+      201,
+    );
+    expect(await (await guest.get('/api/v1/auth/me')).json()).toMatchObject({
+      role: 'QA',
+    });
     const revocable = await change(admin, 'POST', '/auth/invitations', {
       email: 'revogavel-auditoria@example.invalid',
     });

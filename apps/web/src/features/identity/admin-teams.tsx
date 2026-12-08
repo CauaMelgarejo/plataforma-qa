@@ -1,15 +1,10 @@
 'use client';
 
+import { StatusIndicator } from '@/components/feedback/states';
 import { useCallback, useState } from 'react';
 import { DataTable } from '@/components/data/table';
 import { Dialog } from '@/components/ui/overlays';
-import {
-  Button,
-  Badge,
-  Select,
-  Card,
-  Textarea,
-} from '@/components/ui/primitives';
+import { Button, Select, Card, Textarea } from '@/components/ui/primitives';
 import { FormField } from '@/components/forms/fields';
 import { identityApi } from './api';
 import { FilterChoice, IdField, ReasonDialog } from './admin-common';
@@ -314,9 +309,11 @@ function TeamList({ identity }: { identity: Identity }) {
                 id: 'status',
                 header: 'Situação',
                 cell: (row) => (
-                  <Badge tone={row.archivedAt ? 'neutral' : 'success'}>
+                  <StatusIndicator
+                    tone={row.archivedAt ? 'neutral' : 'success'}
+                  >
                     {row.archivedAt ? 'Arquivada' : 'Ativa'}
-                  </Badge>
+                  </StatusIndicator>
                 ),
               },
               {
@@ -431,7 +428,11 @@ function TeamsByReference({ identity }: { identity: Identity }) {
 
 export function Teams({ identity }: { identity: Identity }) {
   return (
-    <Shell title="Administração de equipes" identity={identity}>
+    <Shell
+      title="Administração de equipes"
+      identity={identity}
+      description="Organize pessoas em equipes e consulte seus integrantes."
+    >
       {can(identity, 'admin.teams.read') ? (
         <TeamList identity={identity} />
       ) : (

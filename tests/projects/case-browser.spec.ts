@@ -123,8 +123,11 @@ test('edita, reordena e aprova cenário CASE com vínculo e cobertura no navegad
     await expect(
       page.getByRole('link', { name: /Evidência da busca CASE/ }),
     ).toBeVisible();
-    page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Aprovar cenário' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Aprovar cenário' })
+      .getByRole('button', { name: 'Confirmar' })
+      .click();
     await expect(page.getByText('Aprovado', { exact: true })).toBeVisible();
 
     const scenarioUrl = page.url();
@@ -168,6 +171,7 @@ test('edita, reordena e aprova cenário CASE com vínculo e cobertura no navegad
       page.getByRole('link', { name: /Consulta CASE pelo teclado/ }),
     ).toBeVisible();
     await page
+      .getByRole('navigation', { name: 'Navegação do projeto' })
       .getByRole('link', { name: 'Rastreabilidade', exact: true })
       .click();
     const row = page.getByRole('row', { name: /Evidência da busca CASE/ });
@@ -175,14 +179,20 @@ test('edita, reordena e aprova cenário CASE com vínculo e cobertura no navegad
     await expect(page.getByText('N/D', { exact: true })).toBeVisible();
 
     await page.goto(scenarioUrl);
-    page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Arquivar cenário' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Arquivar cenário' })
+      .getByRole('button', { name: 'Confirmar' })
+      .click();
     await expect(page.getByText('Arquivado', { exact: true })).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Editar cenário' }),
     ).toHaveCount(0);
-    page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Reativar como Rascunho' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Reativar como Rascunho' })
+      .getByRole('button', { name: 'Confirmar' })
+      .click();
     await expect(page.getByText('Rascunho', { exact: true })).toBeVisible();
 
     await page.goto(projectPage + '/cenarios/configuracoes');

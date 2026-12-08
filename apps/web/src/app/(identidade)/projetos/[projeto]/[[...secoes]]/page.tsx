@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireIdentity } from '@/features/identity/server';
 import { ProjectPage } from '@/features/projects/project-pages';
 import { readCaseSearch } from '@/features/cases/case-model';
+import { centerReturn } from '@/features/test-center/center-model';
 
 export const metadata = { title: 'Projeto' };
 
@@ -13,6 +14,7 @@ const sections = new Set([
   'requisitos',
   'cenarios',
   'rastreabilidade',
+  'configuracoes',
 ]);
 
 export default async function Page({
@@ -25,6 +27,9 @@ export default async function Page({
     s?: string;
     state?: string;
     cursor?: string | string[];
+    priority?: string;
+    origem?: string;
+    retornoCentral?: string;
   }>;
 }) {
   const [identity, route, query] = await Promise.all([
@@ -64,7 +69,20 @@ export default async function Page({
       id={route.projeto}
       parts={parts}
       back={back.toString()}
-      caseSearch={readCaseSearch(query)}
+      caseSearch={{
+        ...readCaseSearch(query),
+        centerBack: centerReturn(query.retornoCentral, route.projeto),
+      }}
+      requirementSearch={{
+        s: typeof query.s === 'string' ? query.s.slice(0, 120) : '',
+        state: query.state === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE',
+        priority:
+          typeof query.priority === 'string' &&
+          ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(query.priority)
+            ? query.priority
+            : '',
+        matrix: query.origem === 'matriz',
+      }}
     />
   );
 }
